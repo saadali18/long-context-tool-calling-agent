@@ -14,7 +14,8 @@ sessions.jsonl (one line per task). Summarise with `python -m harness.summarize 
 At the end, the run is scored with BFCL's official checker (harness.official_score):
 official_scores.jsonl (per task: session/turn results, expected tool calls matched, made with
 wrong arguments, missed, and extra calls) and bfcl_scores.json (run totals). The scores are
-also written to the log. Skip with --no-score.
+also written to the log. Skip with --no-score. With --teacher-forcing, each turn is scored
+on its own (see harness.official_score).
 """
 
 from __future__ import annotations
@@ -143,7 +144,7 @@ def main():
     ap.add_argument("--no-score", action="store_true", help="skip BFCL scoring at the end of the run")
     ap.add_argument("--teacher-forcing", action="store_true",
                     help="gap experiment: start every turn from BFCL's correct history and app state, "
-                         "and score each turn on its own (accuracy only; implies --no-score)")
+                         "and score each turn on its own (accuracy only)")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     # Qwen3's recommended sampling per mode (model card), used unless set explicitly
@@ -235,11 +236,7 @@ def main():
         if proc:
             proc.terminate()
 
-    if a.teacher_forcing and not a.no_score:
-        # BFCL's checker replays the model's calls across the whole session, which does not
-        # apply when every turn starts from the correct history. The harness's per-turn score is the result.
-        log.info("official_score_skipped reason=teacher_forcing")
-    elif not a.no_score:
+    if not a.no_score:
         score_run_folder(out, bfcl, tasks)
 
 
