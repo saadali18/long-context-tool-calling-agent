@@ -75,28 +75,30 @@ def load_split(path: Path, tok, max_len: int) -> tuple[list[dict], dict]:
     return out, {"examples": len(out), "skipped_too_long": skipped, "tokens": n_tok, "target_tokens": n_tgt}
 
 
-def example_loss(model, ex: dict, device) -> tuple[torch.Tensor, int]:
+def example_loss(model, ex: dict, device, amp_dtype) -> tuple[torch.Tensor, int]:
     """Summed cross-entropy over the target tokens, and their count."""
     ids = torch.tensor([ex["ids"]], device=device)
     base = model.get_base_model()                           # Qwen3ForCausalLM, LoRA layers injected
-    hidden = base.model(input_ids=ids, use_cache=False).last_hidden_state[0]
     start = ex["n_prompt"]
-    # position i predicts token i+1: predictors of the target are start-1 .. len-2
-    h = hidden[start - 1: ids.shape[1] - 1]
-    logits = base.lm_head(h).float()
+    with torch.autocast("cuda", dtype=amp_dtype):
+        hidden = base.model(input_ids=ids, use_cache=False).last_hidden_state[0]
+        # position i predicts token i+1: predictors of the target are start-1 .. len-2
+        h = hidden[start - 1: ids.shape[1] - 1]
+        logits = base.lm_head(h)
+    logits = logits.float()
     labels = ids[0, start:]
     loss = F.cross_entropy(logits, labels, reduction="sum")
     return loss, labels.numel()
 
 
 @torch.no_grad()
-def evaluate(model, data: list[dict], device) -> float:
+def evaluate(model, data: list[dict], device, amp_dtype) -> float:
     if not data:
         return float("nan")
     model.eval()
     tot, n = 0.0, 0
     for ex in data:
-        loss, k = example_loss(model, ex, device)
+        loss, k = example_loss(model, ex, device, amp_dtype)
         tot += loss.item()
         n += k
     model.train()
@@ -118,6 +120,9 @@ def main(argv=None):
     ap.add_argument("--max-len", type=int, default=16384, help="drop examples longer than this many tokens")
     ap.add_argument("--eval-every", type=int, default=25, help="optimizer steps between val-loss checks")
     ap.add_argument("--attn", default="sdpa", help="sdpa (default) or flash_attention_2 if installed")
+    ap.add_argument("--dtype", choices=["auto", "bf16", "fp16"], default="auto",
+                    help="compute dtype. auto: bf16 on GPUs with native bf16 (A100, L4, RTX 30xx/40xx), "
+                         "fp16 + loss scaling otherwise (T4, V100)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--dry-run", action="store_true", help="render + tokenize only, print stats and one target")
     a = ap.parse_args(argv)
@@ -144,7 +149,11 @@ def main(argv=None):
     if not torch.cuda.is_available():
         sys.exit("no CUDA GPU found")
     device = torch.device("cuda")
-    model = AutoModelForCausalLM.from_pretrained(a.model, attn_implementation=a.attn, **dtype_kw(torch.bfloat16))
+    native_bf16 = torch.cuda.get_device_capability(0)[0] >= 8
+    use = a.dtype if a.dtype != "auto" else ("bf16" if native_bf16 else "fp16")
+    amp_dtype = torch.bfloat16 if use == "bf16" else torch.float16
+    print(f"GPU {torch.cuda.get_device_name(0)}: computing in {use}", flush=True)
+    model = AutoModelForCausalLM.from_pretrained(a.model, attn_implementation=a.attn, **dtype_kw(amp_dtype))
     model.to(device)
     model.config.use_cache = False
     model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
@@ -154,24 +163,27 @@ def main(argv=None):
     model.print_trainable_parameters()
 
     params = [p for p in model.parameters() if p.requires_grad]
+    for p in params:                       # LoRA weights in fp32; the frozen base stays 16-bit
+        p.data = p.data.float()
+    scaler = torch.amp.GradScaler("cuda", enabled=(amp_dtype == torch.float16))
     opt = torch.optim.AdamW(params, lr=a.lr, weight_decay=0.0)
     steps_per_epoch = math.ceil(len(train) / a.grad_accum)
     total_steps = max(1, math.ceil(steps_per_epoch * a.epochs))
     sched = get_cosine_schedule_with_warmup(opt, int(a.warmup_ratio * total_steps), total_steps)
 
-    cfg = vars(a) | {"train_stats": tr_stats, "val_stats": va_stats, "total_steps": total_steps,
+    cfg = vars(a) | {"compute_dtype": use, "train_stats": tr_stats, "val_stats": va_stats, "total_steps": total_steps,
                      "target_modules": TARGET_MODULES, "torch": torch.__version__,
                      "gpu": torch.cuda.get_device_name(0)}
     (out / "config.json").write_text(json.dumps(cfg, indent=2))
     log = (out / "train_log.jsonl").open("a", buffering=1)
 
-    val0 = evaluate(model, val, device)
+    val0 = evaluate(model, val, device, amp_dtype)
     log.write(json.dumps({"step": 0, "val_loss": val0}) + "\n")
     print(f"step 0 val_loss={val0:.4f}", flush=True)
     best = val0
 
     model.train()
-    step, t0 = 0, time.time()
+    step, t0, bad_steps = 0, time.time(), 0
     order: list[dict] = []
     while step < total_steps:
         if len(order) < a.grad_accum:
@@ -182,11 +194,21 @@ def main(argv=None):
         n_tgt = sum(len(e["ids"]) - e["n_prompt"] for e in batch)
         tot = 0.0
         for ex in batch:
-            loss, _ = example_loss(model, ex, device)
-            (loss / n_tgt).backward()             # mean over all target tokens in the batch
+            loss, _ = example_loss(model, ex, device, amp_dtype)
+            scaler.scale(loss / n_tgt).backward()   # mean over all target tokens in the batch
             tot += loss.item()
+        if not math.isfinite(tot):
+            bad_steps += 1
+            opt.zero_grad(set_to_none=True)
+            print(f"step {step + 1}: non-finite loss ({tot}); skipped", flush=True)
+            if bad_steps >= 3:
+                sys.exit("loss was not finite 3 times: the model overflows in this dtype. "
+                         "Use a GPU with bf16 (L4/A100) or --dtype bf16.")
+            continue
+        scaler.unscale_(opt)
         torch.nn.utils.clip_grad_norm_(params, 1.0)
-        opt.step()
+        scaler.step(opt)
+        scaler.update()
         sched.step()
         opt.zero_grad(set_to_none=True)
         step += 1
@@ -194,7 +216,7 @@ def main(argv=None):
                "elapsed_s": round(time.time() - t0, 1),
                "max_mem_gib": round(torch.cuda.max_memory_allocated() / 2**30, 2)}
         if step % a.eval_every == 0 or step == total_steps:
-            rec["val_loss"] = evaluate(model, val, device)
+            rec["val_loss"] = evaluate(model, val, device, amp_dtype)
             if val and rec["val_loss"] < best:
                 best = rec["val_loss"]
                 model.save_pretrained(out / "adapter_best")

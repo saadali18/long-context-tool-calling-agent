@@ -71,6 +71,27 @@ def check_run(run: Path, dev: set[str], test: set[str]) -> dict:
     return meta
 
 
+def run_model(run: Path) -> str | None:
+    """File name of the GGUF llama-server ran for this run (from /props in metadata.json)."""
+    meta = json.loads((run / "metadata.json").read_text(encoding="utf-8"))
+    path = (meta.get("server_props") or {}).get("model_path")
+    return Path(path).name if path else None
+
+
+def check_models(runs: list[Path], match: str | None, allow_mixed: bool) -> dict[str, str | None]:
+    """Traces must come from the model being trained: one model, and it must contain --model-match."""
+    models = {str(r): run_model(r) for r in runs}
+    names = set(models.values())
+    if len(names) > 1 and not allow_mixed:
+        raise LeakError(f"runs come from different models {sorted(map(str, names))}; train one model's "
+                        f"traces at a time (or --allow-mixed-models)")
+    if match:
+        bad = {r: m for r, m in models.items() if not m or match.lower() not in m.lower()}
+        if bad:
+            raise LeakError(f"runs not made with a '{match}' model: {bad}")
+    return models
+
+
 def turn_verdicts(run: Path) -> dict[tuple[str, int], bool]:
     """(task, turn) -> passed, from the harness checker and (if present) the official one."""
     out: dict[tuple[str, int], bool] = {}
@@ -182,7 +203,13 @@ def pick(cands: list[dict], k: int, rng: random.Random) -> list[dict]:
 def build(args) -> dict:
     split = json.loads(Path(args.split).read_text(encoding="utf-8"))
     dev, test = split_ids(split)
-    runs = [Path(r) for r in args.runs]
+    runs = []
+    for r in map(Path, args.runs):
+        if ".partial." in r.name:          # interrupted runs moved aside by sample_dev.sh
+            print(f"skipping interrupted run {r}", file=sys.stderr)
+            continue
+        runs.append(r)
+    models = check_models(runs, args.model_match, args.allow_mixed_models)
     groups, stats = collect(runs, dev, test)
 
     rng = random.Random(args.seed)
@@ -227,7 +254,7 @@ def build(args) -> dict:
             f.close()
 
     manifest = {
-        "runs": [str(r) for r in runs], "split": args.split, "val_tasks": sorted(val_tasks),
+        "runs": [str(r) for r in runs], "models": models, "split": args.split, "val_tasks": sorted(val_tasks),
         "max_per_turn": args.max_per_turn, "seed": args.seed, "max_chars": args.max_chars,
         "stats": dict(stats), "examples": dict(counts),
         "approx_tokens": {k: int(v / 3.5) for k, v in chars.items()},   # rough: ~3.5 chars per token
@@ -248,6 +275,9 @@ def main(argv=None):
     ap.add_argument("--max-per-turn", type=int, default=4, help="max sampled versions kept per (task, turn)")
     ap.add_argument("--max-chars", type=int, default=0, help="drop examples longer than this (0 = keep all)")
     ap.add_argument("--seed", type=int, default=624)
+    ap.add_argument("--model-match", help="every run's GGUF name must contain this, e.g. qwen3-4b or qwen3-1.7b")
+    ap.add_argument("--allow-mixed-models", action="store_true",
+                    help="allow traces from different GGUFs (e.g. F16 and BF16 of the same model)")
     args = ap.parse_args(argv)
     try:
         m = build(args)

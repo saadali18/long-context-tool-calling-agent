@@ -37,11 +37,13 @@ def transcript(task, turn, step, history, content="", reasoning="thinking...", c
             "response": {"content": content, "reasoning_content": reasoning, "tool_calls": calls or []}}
 
 
-def make_run(root: Path, name: str, tasks: dict, official=True, thinking=True) -> Path:
+def make_run(root: Path, name: str, tasks: dict, official=True, thinking=True,
+             model="/m/qwen3-1.7b-f16.gguf") -> Path:
     """tasks: task -> list of turns; each turn = (passed, [(finish, valid_call)] per step)."""
     run = root / name
     run.mkdir(parents=True)
-    (run / "metadata.json").write_text(json.dumps({"task_ids": list(tasks), "config": {"thinking": thinking}}))
+    (run / "metadata.json").write_text(json.dumps({"task_ids": list(tasks), "config": {"thinking": thinking},
+                                                   "server_props": {"model_path": model}}))
     ses, req, tr, off = [], [], [], []
     for task, turns in tasks.items():
         history = []
@@ -79,7 +81,8 @@ class BuildTests(unittest.TestCase):
         args = B.argparse.Namespace(runs=[str(r) for r in runs], split=str(self.root / "split.json"),
                                     out=str(self.root / "out"), val_tasks=kw.get("val_tasks"),
                                     n_val=kw.get("n_val", 1), max_per_turn=kw.get("max_per_turn", 4),
-                                    max_chars=0, seed=1)
+                                    max_chars=0, seed=1, model_match=kw.get("model_match"),
+                                    allow_mixed_models=False)
         m = B.build(args)
         read = lambda p: [json.loads(x) for x in (self.root / "out" / p).read_text().splitlines()]  # noqa: E731
         return m, read("train.jsonl"), read("val.jsonl")
@@ -134,6 +137,18 @@ class BuildTests(unittest.TestCase):
         self.assertNotIn("D2", {e["task"] for e in train})
         with self.assertRaises(B.LeakError):
             self.build([make_run(self.root, "r2", tasks)], val_tasks="T1")
+
+    def test_refuses_mixed_or_wrong_models(self):
+        t = {"D1": [(True, [(None, True)])]}
+        a = make_run(self.root, "a", t, model="/m/qwen3-1.7b-f16.gguf")
+        b = make_run(self.root, "b", t, model="/m/qwen3-4b-f16.gguf")
+        with self.assertRaises(B.LeakError):
+            self.build([a, b], val_tasks="D2")
+        with self.assertRaises(B.LeakError):
+            self.build([a], val_tasks="D2", model_match="qwen3-4b")
+        m, train, _ = self.build([b], val_tasks="D2", model_match="qwen3-4b")
+        self.assertEqual(len(train), 1)
+        self.assertEqual(list(m["models"].values()), ["qwen3-4b-f16.gguf"])
 
     def test_max_per_turn_across_seeds(self):
         runs = [make_run(self.root, f"seed{i}", {"D1": [(True, [("tool_calls", True), (None, True)])]})

@@ -1,6 +1,7 @@
-# LoRA fine-tuning for the FP16 model (Task 6)
+# LoRA fine-tuning (Task 6): Qwen3-1.7B F16 and Qwen3-4B quantized
 
-LoRA on Qwen3-1.7B, deployed on the Pi as F16 GGUF. Training runs on a CUDA GPU (the
+LoRA on Qwen3-1.7B (deployed on the Pi as F16 GGUF) or Qwen3-4B (deployed quantized; see the 4B
+section). Training runs on a CUDA GPU (the
 machine that made the `gpu_bf16_think_*` results); nothing here runs on the Pi except the
 final model.
 
@@ -64,6 +65,55 @@ MODEL=~/models/qwen3-1.7b-lora-r16-f16.gguf NAME=f16_lora_r16 WHICH=test bash lo
 Then copy the merged GGUF to the Pi and measure it like `qwen3-1.7b-f16.gguf`
 (`MODEL=… bash scripts/baseline_bench.sh`, plus a few harness sessions).
 
+## Qwen3-4B
+
+**4B can't run in F16 on the Pi**: about 9.9 GiB at 16k context against 8 GB of RAM
+(`docs/qwen3_4b_memory.md` on `feature/qwen3-4b-memory`). So 4B trains on the original BF16 weights
+like 1.7B, and the merged model is then quantized the way `scripts/make_qwen3_4b_ggufs.sh` does it
+(BF16 master GGUF, then plain `llama-quantize`). Which format goes to the Pi (Q8_0 or Q4_K_M) is
+decided by that memory sweep; `QUANTS` makes both.
+
+```bash
+hf download Qwen/Qwen3-4B --local-dir ~/models/Qwen3-4B
+python3 ~/llama.cpp/convert_hf_to_gguf.py ~/models/Qwen3-4B --outtype f16  --outfile ~/models/qwen3-4b-f16.gguf
+python3 ~/llama.cpp/convert_hf_to_gguf.py ~/models/Qwen3-4B --outtype bf16 --outfile ~/models/qwen3-4b-bf16.gguf
+for q in Q8_0 Q4_K_M; do ~/llama.cpp/build-cuda/bin/llama-quantize ~/models/qwen3-4b-bf16.gguf ~/models/qwen3-4b-${q,,}.gguf $q; done
+
+# 1. traces from the 4B model itself (F16 GGUF on the GPU)
+MODEL=~/models/qwen3-4b-f16.gguf OUT_ROOT=results/lora_traces_qwen3-4b bash lora/sample_dev.sh
+# 2. dataset; --model-match stops if any run used another model
+python3 -m lora.build_sft_data results/lora_traces_qwen3-4b/seed* --model-match qwen3-4b \
+    --split splits/tasks_TradingBot_MessageAPI.json --out data/lora_qwen3-4b
+# 3. train
+python3 -m lora.train_lora --model ~/models/Qwen3-4B --data data/lora_qwen3-4b --out runs/qwen3-4b-lora-r16
+# 4. merged BF16 master -> Q8_0 + Q4_K_M, plus adapter-only GGUF
+BASE=~/models/Qwen3-4B PREFIX=qwen3-4b MASTER_TYPE=bf16 QUANTS="Q8_0 Q4_K_M" \
+  ADAPTER=runs/qwen3-4b-lora-r16/adapter_best NAME=lora-r16 bash lora/convert_to_gguf.sh
+# 5. base vs LoRA in the SAME format
+export MANIFEST=data/lora_qwen3-4b/manifest.json
+MODEL=~/models/qwen3-4b-q8_0.gguf          NAME=qwen3-4b_q8_0_base     WHICH=val bash lora/eval.sh
+MODEL=~/models/qwen3-4b-lora-r16-q8_0.gguf NAME=qwen3-4b_q8_0_lora-r16 WHICH=val bash lora/eval.sh
+```
+
+4B notes (estimates, not measured):
+- **GPU:** the 4B weights are about 8 GB in BF16. Plan on a 24 GB+ card (L4, A100, RTX 3090/4090).
+  On 16 GB, `--max-len 8192` may fit but drops the long examples.
+- **Time:** about 2.4x the 1.7B compute per token, so training takes roughly 1-3.5 h. Trace collection is
+  slower too; time the first seed.
+- **Quantizing after training can erase part of the gain**, more at Q4_K_M than at Q8_0. That's why
+  step 5 compares base and LoRA in the same format. If Q4_K_M loses the gain, the fallback is
+  training against the dequantized Q4_K_M weights (not implemented yet).
+- **Baseline:** 4B so far has one seed, Q8_0 on a host CPU: 0.787 official per-turn accuracy,
+  3/18 sessions. Score the base model over 3 seeds in the chosen format before comparing.
+
+## On Google Colab
+
+The Colab notebook (`colab_lora.ipynb`) is kept out of the repo: upload it to Colab (File > Upload
+notebook) and set `MODEL_SIZE` ("4B" or "1.7B"). It clones this branch, so push the scripts first. It builds llama.cpp with CUDA, rebuilds the base model on the
+Colab disk, and keeps traces, data, adapters and results on Google Drive so every step can resume
+after a disconnect. An L4 or A100 runtime is best (and needed to train 4B); on a T4 `train_lora.py` uses fp16 with loss
+scaling automatically (`--dtype auto`).
+
 ## Starting settings and how to change them
 
 - `--rank 16 --alpha 32 --lr 1e-4 --epochs 2 --grad-accum 8`, all 7 projection layers. With
@@ -71,6 +121,8 @@ Then copy the merged GGUF to the Pi and measure it like `qwen3-1.7b-f16.gguf`
   evaluation, lower `--epochs` or `--lr`, or use `adapter_best/`.
 - `--max-per-turn 4` (build): at most 4 sampled versions of the same (task, turn), preferring
   different action sequences, so easy turns don't dominate.
+- `--dtype auto`: bf16 on GPUs with native bf16 (A100, L4, RTX 30xx/40xx), fp16 with loss
+  scaling otherwise (T4, V100). The run stops if the loss is not finite 3 times.
 - Out of GPU memory: `--max-len 12288` (drops the longest examples; the count is printed),
   or `--attn flash_attention_2` if flash-attn is installed.
 
