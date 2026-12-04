@@ -78,17 +78,17 @@ Re-running into the same `OUT` appends rows to the same CSV.
 
 Startup memory isn't the whole story. llama.cpp memory-maps the weights, so when RAM runs short the kernel drops weight pages and re-reads them from the SD card. Nothing crashes: decode just collapses.
 
-So fill the KV cache to near full and watch paging. `baseline_bench.sh` now logs vmstat and llama-bench's peak RSS. A fill test also gives the throughput-vs-context numbers every lineage step needs.
+So fill the KV cache to near full and watch paging. [scripts/lineage_bench.sh](../scripts/lineage_bench.sh) runs the same measurements as `baseline_bench.sh` (which stays untouched for the BF16 baseline), adds the KV-type and flash-attention settings, and logs vmstat and llama-bench's peak RSS. A fill test also gives the throughput-vs-context numbers every lineage step needs.
 
 Run it for every fits or marginal row:
 
 ```bash
 # 16k configurations
 MODEL=~/models/qwen3-4b-q8_0.gguf KV_TYPE=f16 FA=1 SKIP_MEM=1 SKIP_BW=1 DEPTHS=0,2048,8192,15360 \
-  OUT=$PWD/results/pi_4b_q8_0_fill_c16k_kvf16 nohup bash scripts/baseline_bench.sh > results/fill.log 2>&1 &
+  OUT=$PWD/results/pi_4b_q8_0_fill_c16k_kvf16 nohup bash scripts/lineage_bench.sh > results/fill.log 2>&1 &
 # 32k configurations: add a ~31k depth
 MODEL=~/models/qwen3-4b-q4_0.gguf KV_TYPE=q8_0 FA=1 SKIP_MEM=1 SKIP_BW=1 DEPTHS=0,2048,8192,15360,31000 \
-  OUT=$PWD/results/pi_4b_q4_0_fill_c32k_kvq8_0 nohup bash scripts/baseline_bench.sh > results/fill.log 2>&1 &
+  OUT=$PWD/results/pi_4b_q4_0_fill_c32k_kvq8_0 nohup bash scripts/lineage_bench.sh > results/fill.log 2>&1 &
 
 python3 scripts/summarize_memory.py results/pi_4b_memory_sweep \
   --fill results/pi_4b_*_fill_* --write

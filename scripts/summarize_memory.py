@@ -7,7 +7,7 @@
 
 Table 1 (startup sweep, from scripts/memory_sweep.sh): what each (model, context, KV type)
 costs once loaded, how much of the 8 GB board is left, and a verdict.
-Table 2 (fill tests, from scripts/baseline_bench.sh): throughput at each depth, llama-bench peak
+Table 2 (fill tests, from scripts/lineage_bench.sh): throughput at each depth, llama-bench peak
 RSS, paging (vmstat swap in/out, disk reads) and thermals while the KV cache is really filled,
 plus the decode bandwidth check (bytes read per token x tokens/s vs the measured 12.6 GB/s).
 
@@ -260,7 +260,7 @@ def fill_table(dirs: list[Path], bw_gbs: float, arch_override) -> list[str]:
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("sweep_dirs", nargs="*", type=Path, help="output folders of scripts/memory_sweep.sh")
-    ap.add_argument("--fill", nargs="*", type=Path, default=[], help="output folders of baseline_bench.sh fill tests")
+    ap.add_argument("--fill", nargs="*", type=Path, default=[], help="output folders of lineage_bench.sh fill tests")
     ap.add_argument("--margin-mib", type=float, default=512, help="headroom required for 'fits' (default 512)")
     ap.add_argument("--bw-gbs", type=float, default=12.6, help="measured memory bandwidth (sysbench, GB/s)")
     ap.add_argument("--arch", help="override L,Hkv,dh for the KV estimate, e.g. 36,8,128")
