@@ -433,7 +433,16 @@ class Server:
             time.sleep(1)
         raise StepError("llama-server did not become ready in 15 min")
 
+    def died(self) -> int | None:
+        """Exit code if the server stopped on its own (negative = killed by that signal)."""
+        return self.process.poll() if self.process else None
+
     def __exit__(self, *exc) -> None:
+        code = self.died()
+        if code is not None:
+            # the first run lost five seeds to servers that vanished without a log line; keep how they ended
+            with open(self.log_path, "a", encoding = "utf-8") as handle:
+                handle.write(f"\n[quant] llama-server exited on its own with code {code}\n")
         if self.process and self.process.poll() is None:
             self.process.send_signal(signal.SIGTERM)
             try:
@@ -653,30 +662,50 @@ def step_recipe(ctx: Context, lane: Lane) -> dict:
     return recipe
 
 
-def step_harness(ctx: Context, lane: Lane, harness_config: config.HarnessConfig, seed: int) -> dict:
-    """One seed of the test split (18 tasks) for one configuration."""
+def step_harness(ctx: Context, lane: Lane, harness_config: config.HarnessConfig, seed: int,
+                 attempts: int = 2) -> dict:
+    """One seed of the test split (18 tasks) for one configuration.
+
+    If llama-server dies during the run (the first Kaggle run lost 5 of 33 seeds this way: the
+    harness got "Remote end closed connection" and the server log stopped mid-generation), the
+    seed is run again from the start with a fresh server, so every seed is a complete, clean run."""
     run_dir = ctx.results / "harness" / f"{harness_config.name}_seed{seed}"
     if (run_dir / "bfcl_scores.json").exists():
         return json.loads((run_dir / "bfcl_scores.json").read_text())
-    if run_dir.exists():
-        run_dir.rename(run_dir.with_name(run_dir.name + f".partial.{int(time.time())}"))
     model = ctx.ensure_model(harness_config.model_key, lane)
     server_log = ctx.logs / "servers" / f"{harness_config.name}_seed{seed}.log"
-    with Server(ctx, lane, model, server_log, harness_config.ctx, harness_config.cache_type_k,
-                harness_config.cache_type_v):
-        command = [sys.executable, "-m", "harness.run", "--bfcl-root", ctx.bfcl_root, "--split", config.SPLIT_FILE,
-                   "--which", "test", "--extra-tasks", config.LONG_TASKS_FILE, "--thinking", "on",
-                   "--seed", str(seed), "--server-url", f"http://127.0.0.1:{lane.port}", "--out", run_dir]
-        if ctx.settings.cache_prompt:
-            command.append("--cache-prompt")
-        if ctx.settings.smoke:
-            command.extend(["--limit", "2", "--max-turns", "1"])
-        ctx.run(command, ctx.logs / "harness" / f"{harness_config.name}_seed{seed}.log", lane,
-                timeout = max(90, 4 * harness_config.est_minutes) * 60)
+    failures = []
+    for attempt in range(1, attempts + 1):
+        if run_dir.exists():
+            run_dir.rename(run_dir.with_name(run_dir.name + f".partial.{int(time.time())}"))
+        if attempt > 1:
+            ctx.log(f"retrying {harness_config.name} seed {seed} (attempt {attempt}): {failures[-1]}")
+            server_log = ctx.logs / "servers" / f"{harness_config.name}_seed{seed}_attempt{attempt}.log"
+        server = Server(ctx, lane, model, server_log, harness_config.ctx, harness_config.cache_type_k,
+                        harness_config.cache_type_v)
+        try:
+            with server:
+                command = [sys.executable, "-m", "harness.run", "--bfcl-root", ctx.bfcl_root,
+                           "--split", config.SPLIT_FILE, "--which", "test", "--extra-tasks", config.LONG_TASKS_FILE,
+                           "--thinking", "on", "--seed", str(seed), "--server-url", f"http://127.0.0.1:{lane.port}",
+                           "--out", run_dir]
+                if ctx.settings.cache_prompt:
+                    command.append("--cache-prompt")
+                if ctx.settings.smoke:
+                    command.extend(["--limit", "2", "--max-turns", "1"])
+                ctx.run(command, ctx.logs / "harness" / f"{harness_config.name}_seed{seed}.log", lane,
+                        timeout = max(90, 4 * harness_config.est_minutes) * 60)
+        except StepError as error:
+            code = server.died()
+            failures.append(f"server exit code {code}" if code is not None else str(error).splitlines()[0])
+            if attempt == attempts:
+                raise StepError(f"{harness_config.name} seed {seed} failed {attempts} times: {failures}")
+            continue
+        break
     shutil.copy(server_log, run_dir / "server.log")
     run_info = {"config": harness_config.__dict__, "model_file": model.name, "seed": seed,
                 "cache_prompt": ctx.settings.cache_prompt, "host": "kaggle" if Path("/kaggle").exists() else "local",
-                "llama_commit": config.LLAMA_COMMIT}
+                "llama_commit": config.LLAMA_COMMIT, "attempts": len(failures) + 1, "earlier_failures": failures}
     write_json(run_dir / "quant_run.json", run_info)
     scores = run_dir / "bfcl_scores.json"
     if not scores.exists():
