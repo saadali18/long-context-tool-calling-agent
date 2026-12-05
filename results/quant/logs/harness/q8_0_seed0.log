@@ -1,0 +1,621 @@
+
+$ /usr/bin/python3 -m harness.run --bfcl-root /tmp/repo/third_party/gorilla/berkeley-function-call-leaderboard --split splits/tasks_TradingBot_MessageAPI.json --which test --extra-tasks data/long_tasks.jsonl --thinking on --seed 0 --server-url http://127.0.0.1:8102 --out /kaggle/working/quant_out/results/quant/harness/q8_0_seed0 --cache-prompt
+2026-12-05 03:04:56,347 INFO    harness | logging_ready level=INFO file_enabled=True
+2026-12-05 03:04:56,379 INFO    harness.bfcl_env | bfcl_tasks_loaded count=200
+2026-12-05 03:04:56,610 INFO    harness.pi_monitor | monitor_start on_pi=False pid=7510 period=1.0
+[03:04:56] 1/18 multi_turn_long_context_100
+2026-12-05 03:04:56,610 INFO    harness.runner | session_start task=multi_turn_long_context_100 turns=2 cache=True
+2026-12-05 03:04:56,616 INFO    harness.runner | turn_start task=multi_turn_long_context_100 turn=1/2
+2026-12-05 03:04:56,616 INFO    harness.runner | request_start task=multi_turn_long_context_100 turn=0 step=0 messages=1
+2026-12-05 03:05:05,104 INFO    harness.runner | request_finish task=multi_turn_long_context_100 turn=0 step=0 wall_ms=8487.0 prompt=3134 cached=0 prefill_ms=1448.563 decode_ms=7009.624 tool_calls=1
+2026-12-05 03:05:05,104 INFO    harness.runner | tool_start task=multi_turn_long_context_100 turn=0 step=0 name=get_stock_info valid=True
+2026-12-05 03:05:05,105 INFO    harness.runner | tool_finish task=multi_turn_long_context_100 turn=0 step=0 name=get_stock_info elapsed_ms=0.4 result_chars=7983
+2026-12-05 03:05:05,105 INFO    harness.runner | request_start task=multi_turn_long_context_100 turn=0 step=1 messages=3
+2026-12-05 03:05:21,932 INFO    harness.runner | request_finish task=multi_turn_long_context_100 turn=0 step=1 wall_ms=16827.0 prompt=11112 cached=3134 prefill_ms=5038.492 decode_ms=11751.997 tool_calls=0
+2026-12-05 03:05:21,933 INFO    harness.runner | turn_finish task=multi_turn_long_context_100 turn=0 passed=True reason=None wall_ms=25316.8
+2026-12-05 03:05:21,933 INFO    harness.runner | turn_start task=multi_turn_long_context_100 turn=2/2
+2026-12-05 03:05:21,934 INFO    harness.runner | request_start task=multi_turn_long_context_100 turn=1 step=0 messages=5
+2026-12-05 03:05:44,087 INFO    harness.runner | request_finish task=multi_turn_long_context_100 turn=1 step=0 wall_ms=22152.7 prompt=11250 cached=11112 prefill_ms=143.171 decode_ms=21972.133 tool_calls=2
+2026-12-05 03:05:44,087 INFO    harness.runner | tool_start task=multi_turn_long_context_100 turn=1 step=0 name=trading_login valid=True
+2026-12-05 03:05:44,087 INFO    harness.runner | tool_finish task=multi_turn_long_context_100 turn=1 step=0 name=trading_login elapsed_ms=0.0 result_chars=31
+2026-12-05 03:05:44,087 INFO    harness.runner | tool_start task=multi_turn_long_context_100 turn=1 step=0 name=fund_account valid=True
+2026-12-05 03:05:44,087 INFO    harness.runner | tool_finish task=multi_turn_long_context_100 turn=1 step=0 name=fund_account elapsed_ms=0.1 result_chars=65
+2026-12-05 03:05:44,088 INFO    harness.runner | request_start task=multi_turn_long_context_100 turn=1 step=1 messages=8
+2026-12-05 03:05:57,161 INFO    harness.runner | request_finish task=multi_turn_long_context_100 turn=1 step=1 wall_ms=13073.4 prompt=11352 cached=11250 prefill_ms=144.253 decode_ms=12889.684 tool_calls=0
+2026-12-05 03:05:57,162 INFO    harness.runner | turn_finish task=multi_turn_long_context_100 turn=1 passed=True reason=None wall_ms=35228.4
+2026-12-05 03:05:57,162 INFO    harness.runner | session_finish task=multi_turn_long_context_100 success=True requests=4 wall_ms=60545.9
+    success=True turns_passed=2/2 calls_valid=3/3 wall=61s
+[03:05:57] 2/18 multi_turn_long_context_104
+2026-12-05 03:05:57,162 INFO    harness.runner | session_start task=multi_turn_long_context_104 turns=2 cache=True
+2026-12-05 03:05:57,165 INFO    harness.runner | turn_start task=multi_turn_long_context_104 turn=1/2
+2026-12-05 03:05:57,165 INFO    harness.runner | request_start task=multi_turn_long_context_104 turn=0 step=0 messages=1
+2026-12-05 03:06:13,799 INFO    harness.runner | request_finish task=multi_turn_long_context_104 turn=0 step=0 wall_ms=16633.6 prompt=3182 cached=3087 prefill_ms=88.256 decode_ms=14992.672 tool_calls=1
+2026-12-05 03:06:13,800 INFO    harness.runner | tool_start task=multi_turn_long_context_104 turn=0 step=0 name=get_symbol_by_name valid=True
+2026-12-05 03:06:13,800 INFO    harness.runner | tool_finish task=multi_turn_long_context_104 turn=0 step=0 name=get_symbol_by_name elapsed_ms=0.0 result_chars=18
+2026-12-05 03:06:13,800 INFO    harness.runner | request_start task=multi_turn_long_context_104 turn=0 step=1 messages=3
+2026-12-05 03:06:21,201 INFO    harness.runner | request_finish task=multi_turn_long_context_104 turn=0 step=1 wall_ms=7400.8 prompt=3226 cached=3182 prefill_ms=58.242 decode_ms=7308.076 tool_calls=1
+2026-12-05 03:06:21,201 INFO    harness.runner | tool_start task=multi_turn_long_context_104 turn=0 step=1 name=get_stock_info valid=True
+2026-12-05 03:06:21,202 INFO    harness.runner | tool_finish task=multi_turn_long_context_104 turn=0 step=1 name=get_stock_info elapsed_ms=0.7 result_chars=7984
+2026-12-05 03:06:21,202 INFO    harness.runner | request_start task=multi_turn_long_context_104 turn=0 step=2 messages=5
+2026-12-05 03:06:51,484 INFO    harness.runner | request_finish task=multi_turn_long_context_104 turn=0 step=2 wall_ms=30280.5 prompt=11204 cached=3226 prefill_ms=5147.996 decode_ms=25095.97 tool_calls=0
+2026-12-05 03:06:51,485 INFO    harness.runner | turn_finish task=multi_turn_long_context_104 turn=0 passed=True reason=None wall_ms=54319.2
+2026-12-05 03:06:51,485 INFO    harness.runner | turn_start task=multi_turn_long_context_104 turn=2/2
+2026-12-05 03:06:51,485 INFO    harness.runner | request_start task=multi_turn_long_context_104 turn=1 step=0 messages=7
+2026-12-05 03:07:01,924 INFO    harness.runner | request_finish task=multi_turn_long_context_104 turn=1 step=0 wall_ms=10438.8 prompt=11540 cached=11204 prefill_ms=359.887 decode_ms=10039.478 tool_calls=1
+2026-12-05 03:07:01,924 INFO    harness.runner | tool_start task=multi_turn_long_context_104 turn=1 step=0 name=add_to_watchlist valid=True
+2026-12-05 03:07:01,924 INFO    harness.runner | tool_finish task=multi_turn_long_context_104 turn=1 step=0 name=add_to_watchlist elapsed_ms=0.0 result_chars=31
+2026-12-05 03:07:01,925 INFO    harness.runner | request_start task=multi_turn_long_context_104 turn=1 step=1 messages=9
+2026-12-05 03:07:10,042 INFO    harness.runner | request_finish task=multi_turn_long_context_104 turn=1 step=1 wall_ms=8117.0 prompt=11587 cached=11540 prefill_ms=86.585 decode_ms=7988.254 tool_calls=0
+2026-12-05 03:07:10,043 INFO    harness.runner | turn_finish task=multi_turn_long_context_104 turn=1 passed=False reason=execution_response_mismatch wall_ms=18557.9
+2026-12-05 03:07:10,043 INFO    harness.runner | session_finish task=multi_turn_long_context_104 success=False requests=5 wall_ms=72877.8
+    success=False turns_passed=1/2 calls_valid=3/3 wall=73s
+[03:07:10] 3/18 multi_turn_long_context_107
+2026-12-05 03:07:10,043 INFO    harness.runner | session_start task=multi_turn_long_context_107 turns=5 cache=True
+2026-12-05 03:07:10,046 INFO    harness.runner | turn_start task=multi_turn_long_context_107 turn=1/5
+2026-12-05 03:07:10,046 INFO    harness.runner | request_start task=multi_turn_long_context_107 turn=0 step=0 messages=1
+2026-12-05 03:07:28,605 INFO    harness.runner | request_finish task=multi_turn_long_context_107 turn=0 step=0 wall_ms=18558.3 prompt=3119 cached=3085 prefill_ms=60.523 decode_ms=16905.885 tool_calls=1
+2026-12-05 03:07:28,610 INFO    harness.runner | tool_start task=multi_turn_long_context_107 turn=0 step=0 name=get_symbol_by_name valid=True
+2026-12-05 03:07:28,610 INFO    harness.runner | tool_finish task=multi_turn_long_context_107 turn=0 step=0 name=get_symbol_by_name elapsed_ms=0.0 result_chars=18
+2026-12-05 03:07:28,611 INFO    harness.runner | request_start task=multi_turn_long_context_107 turn=0 step=1 messages=3
+2026-12-05 03:07:35,364 INFO    harness.runner | request_finish task=multi_turn_long_context_107 turn=0 step=1 wall_ms=6751.5 prompt=3162 cached=3119 prefill_ms=54.205 decode_ms=6657.702 tool_calls=1
+2026-12-05 03:07:35,364 INFO    harness.runner | tool_start task=multi_turn_long_context_107 turn=0 step=1 name=get_stock_info valid=True
+2026-12-05 03:07:35,365 INFO    harness.runner | tool_finish task=multi_turn_long_context_107 turn=0 step=1 name=get_stock_info elapsed_ms=0.6 result_chars=7981
+2026-12-05 03:07:35,365 INFO    harness.runner | request_start task=multi_turn_long_context_107 turn=0 step=2 messages=5
+2026-12-05 03:10:22,938 INFO    harness.runner | request_finish task=multi_turn_long_context_107 turn=0 step=2 wall_ms=167573.0 prompt=11138 cached=3162 prefill_ms=5109.302 decode_ms=162426.879 tool_calls=0
+2026-12-05 03:10:22,940 INFO    harness.runner | turn_finish task=multi_turn_long_context_107 turn=0 passed=True reason=None wall_ms=192893.5
+2026-12-05 03:10:22,940 INFO    harness.runner | turn_start task=multi_turn_long_context_107 turn=2/5
+2026-12-05 03:10:22,940 INFO    harness.runner | request_start task=multi_turn_long_context_107 turn=1 step=0 messages=7
+2026-12-05 03:10:35,647 INFO    harness.runner | request_finish task=multi_turn_long_context_107 turn=1 step=0 wall_ms=12706.3 prompt=15023 cached=11138 prefill_ms=3236.79 decode_ms=9430.891 tool_calls=1
+2026-12-05 03:10:35,647 INFO    harness.runner | tool_start task=multi_turn_long_context_107 turn=1 step=0 name=place_order valid=True
+2026-12-05 03:10:35,647 INFO    harness.runner | tool_finish task=multi_turn_long_context_107 turn=1 step=0 name=place_order elapsed_ms=0.2 result_chars=92
+2026-12-05 03:10:35,648 INFO    harness.runner | request_start task=multi_turn_long_context_107 turn=1 step=1 messages=9
+2026-12-05 03:10:45,836 INFO    harness.runner | request_finish task=multi_turn_long_context_107 turn=1 step=1 wall_ms=10187.6 prompt=15123 cached=15023 prefill_ms=149.977 decode_ms=9992.088 tool_calls=0
+2026-12-05 03:10:45,836 INFO    harness.runner | turn_finish task=multi_turn_long_context_107 turn=1 passed=True reason=None wall_ms=22896.3
+2026-12-05 03:10:45,836 INFO    harness.runner | turn_start task=multi_turn_long_context_107 turn=3/5
+2026-12-05 03:10:45,836 INFO    harness.runner | request_start task=multi_turn_long_context_107 turn=2 step=0 messages=11
+2026-12-05 03:10:56,539 INFO    harness.runner | request_finish task=multi_turn_long_context_107 turn=2 step=0 wall_ms=10701.7 prompt=15240 cached=15123 prefill_ms=147.929 decode_ms=10511.782 tool_calls=1
+2026-12-05 03:10:56,539 INFO    harness.runner | tool_start task=multi_turn_long_context_107 turn=2 step=0 name=get_order_details valid=True
+2026-12-05 03:10:56,539 INFO    harness.runner | tool_finish task=multi_turn_long_context_107 turn=2 step=0 name=get_order_details elapsed_ms=0.2 result_chars=7346
+2026-12-05 03:10:56,539 INFO    harness.runner | request_start task=multi_turn_long_context_107 turn=2 step=1 messages=13
+2026-12-05 03:10:56,603 ERROR   harness.llm_client | http_error status=400 elapsed_s=0.1
+2026-12-05 03:10:56,603 ERROR   harness.runner | request_error task=multi_turn_long_context_107 turn=2 step=1 type=ServerError
+2026-12-05 03:10:56,604 INFO    harness.runner | turn_finish task=multi_turn_long_context_107 turn=2 passed=False reason=aborted wall_ms=10767.2
+2026-12-05 03:10:56,604 INFO    harness.runner | session_finish task=multi_turn_long_context_107 success=False requests=6 wall_ms=226557.8
+    success=False turns_passed=2/3 calls_valid=4/4 wall=227s
+[03:10:56] 4/18 multi_turn_long_context_116
+2026-12-05 03:10:56,605 INFO    harness.runner | session_start task=multi_turn_long_context_116 turns=6 cache=True
+2026-12-05 03:10:56,608 INFO    harness.runner | turn_start task=multi_turn_long_context_116 turn=1/6
+2026-12-05 03:10:56,608 INFO    harness.runner | request_start task=multi_turn_long_context_116 turn=0 step=0 messages=1
+2026-12-05 03:11:09,535 INFO    harness.runner | request_finish task=multi_turn_long_context_116 turn=0 step=0 wall_ms=12927.0 prompt=3110 cached=3085 prefill_ms=72.935 decode_ms=10775.371 tool_calls=1
+2026-12-05 03:11:09,536 INFO    harness.runner | tool_start task=multi_turn_long_context_116 turn=0 step=0 name=get_watchlist valid=True
+2026-12-05 03:11:09,536 INFO    harness.runner | tool_finish task=multi_turn_long_context_116 turn=0 step=0 name=get_watchlist elapsed_ms=0.1 result_chars=3504
+2026-12-05 03:11:09,539 INFO    harness.runner | request_start task=multi_turn_long_context_116 turn=0 step=1 messages=3
+2026-12-05 03:13:54,271 INFO    harness.runner | request_finish task=multi_turn_long_context_116 turn=0 step=1 wall_ms=164731.9 prompt=5114 cached=3110 prefill_ms=1186.002 decode_ms=163512.872 tool_calls=0
+2026-12-05 03:13:54,272 INFO    harness.runner | turn_finish task=multi_turn_long_context_116 turn=0 passed=True reason=None wall_ms=177663.8
+2026-12-05 03:13:54,272 INFO    harness.runner | turn_start task=multi_turn_long_context_116 turn=2/6
+2026-12-05 03:13:54,272 INFO    harness.runner | request_start task=multi_turn_long_context_116 turn=1 step=0 messages=5
+2026-12-05 03:14:01,683 INFO    harness.runner | request_finish task=multi_turn_long_context_116 turn=1 step=0 wall_ms=7410.7 prompt=7085 cached=5114 prefill_ms=1266.474 decode_ms=6107.925 tool_calls=1
+2026-12-05 03:14:01,683 INFO    harness.runner | tool_start task=multi_turn_long_context_116 turn=1 step=0 name=remove_stock_from_watchlist valid=True
+2026-12-05 03:14:01,684 INFO    harness.runner | tool_finish task=multi_turn_long_context_116 turn=1 step=0 name=remove_stock_from_watchlist elapsed_ms=0.0 result_chars=61
+2026-12-05 03:14:01,684 INFO    harness.runner | request_start task=multi_turn_long_context_116 turn=1 step=1 messages=7
+2026-12-05 03:14:09,081 INFO    harness.runner | request_finish task=multi_turn_long_context_116 turn=1 step=1 wall_ms=7396.9 prompt=7135 cached=7085 prefill_ms=71.594 decode_ms=7289.883 tool_calls=0
+2026-12-05 03:14:09,082 INFO    harness.runner | turn_finish task=multi_turn_long_context_116 turn=1 passed=True reason=None wall_ms=14809.6
+2026-12-05 03:14:09,082 INFO    harness.runner | turn_start task=multi_turn_long_context_116 turn=3/6
+2026-12-05 03:14:09,082 INFO    harness.runner | request_start task=multi_turn_long_context_116 turn=2 step=0 messages=9
+2026-12-05 03:14:17,138 INFO    harness.runner | request_finish task=multi_turn_long_context_116 turn=2 step=0 wall_ms=8055.8 prompt=7203 cached=7135 prefill_ms=93.633 decode_ms=7923.838 tool_calls=1
+2026-12-05 03:14:17,138 INFO    harness.runner | tool_start task=multi_turn_long_context_116 turn=2 step=0 name=get_stock_info valid=True
+2026-12-05 03:14:17,139 INFO    harness.runner | tool_finish task=multi_turn_long_context_116 turn=2 step=0 name=get_stock_info elapsed_ms=0.7 result_chars=7983
+2026-12-05 03:14:17,139 INFO    harness.runner | request_start task=multi_turn_long_context_116 turn=2 step=1 messages=11
+2026-12-05 03:15:19,315 INFO    harness.runner | request_finish task=multi_turn_long_context_116 turn=2 step=1 wall_ms=62175.2 prompt=15181 cached=7203 prefill_ms=6469.19 decode_ms=55657.944 tool_calls=0
+2026-12-05 03:15:19,316 INFO    harness.runner | turn_finish task=multi_turn_long_context_116 turn=2 passed=True reason=None wall_ms=70234.4
+2026-12-05 03:15:19,316 INFO    harness.runner | turn_start task=multi_turn_long_context_116 turn=4/6
+2026-12-05 03:15:19,316 INFO    harness.runner | request_start task=multi_turn_long_context_116 turn=3 step=0 messages=13
+2026-12-05 03:15:28,865 INFO    harness.runner | request_finish task=multi_turn_long_context_116 turn=3 step=0 wall_ms=9548.2 prompt=15883 cached=15181 prefill_ms=721.658 decode_ms=8778.655 tool_calls=1
+2026-12-05 03:15:28,865 INFO    harness.runner | tool_start task=multi_turn_long_context_116 turn=3 step=0 name=get_available_stocks valid=True
+2026-12-05 03:15:28,866 INFO    harness.runner | tool_finish task=multi_turn_long_context_116 turn=3 step=0 name=get_available_stocks elapsed_ms=0.2 result_chars=7051
+2026-12-05 03:15:28,866 INFO    harness.runner | request_start task=multi_turn_long_context_116 turn=3 step=1 messages=15
+2026-12-05 03:15:28,915 ERROR   harness.llm_client | http_error status=400 elapsed_s=0.0
+2026-12-05 03:15:28,915 ERROR   harness.runner | request_error task=multi_turn_long_context_116 turn=3 step=1 type=ServerError
+2026-12-05 03:15:28,916 INFO    harness.runner | turn_finish task=multi_turn_long_context_116 turn=3 passed=False reason=aborted wall_ms=9599.4
+2026-12-05 03:15:28,916 INFO    harness.runner | session_finish task=multi_turn_long_context_116 success=False requests=7 wall_ms=272308.2
+    success=False turns_passed=3/4 calls_valid=4/4 wall=272s
+[03:15:28] 5/18 multi_turn_long_context_118
+2026-12-05 03:15:28,917 INFO    harness.runner | session_start task=multi_turn_long_context_118 turns=5 cache=True
+2026-12-05 03:15:28,919 INFO    harness.runner | turn_start task=multi_turn_long_context_118 turn=1/5
+2026-12-05 03:15:28,919 INFO    harness.runner | request_start task=multi_turn_long_context_118 turn=0 step=0 messages=1
+2026-12-05 03:15:36,379 INFO    harness.runner | request_finish task=multi_turn_long_context_118 turn=0 step=0 wall_ms=7459.2 prompt=3120 cached=3085 prefill_ms=63.796 decode_ms=5121.526 tool_calls=1
+2026-12-05 03:15:36,380 INFO    harness.runner | tool_start task=multi_turn_long_context_118 turn=0 step=0 name=get_watchlist valid=True
+2026-12-05 03:15:36,380 INFO    harness.runner | tool_finish task=multi_turn_long_context_118 turn=0 step=0 name=get_watchlist elapsed_ms=0.1 result_chars=3504
+2026-12-05 03:15:36,380 INFO    harness.runner | request_start task=multi_turn_long_context_118 turn=0 step=1 messages=3
+2026-12-05 03:18:15,267 INFO    harness.runner | request_finish task=multi_turn_long_context_118 turn=0 step=1 wall_ms=158885.5 prompt=5125 cached=3120 prefill_ms=1142.199 decode_ms=157709.283 tool_calls=0
+2026-12-05 03:18:15,267 INFO    harness.runner | turn_finish task=multi_turn_long_context_118 turn=0 passed=True reason=None wall_ms=166348.0
+2026-12-05 03:18:15,267 INFO    harness.runner | turn_start task=multi_turn_long_context_118 turn=2/5
+2026-12-05 03:18:15,267 INFO    harness.runner | request_start task=multi_turn_long_context_118 turn=1 step=0 messages=5
+2026-12-05 03:18:20,249 INFO    harness.runner | request_finish task=multi_turn_long_context_118 turn=1 step=0 wall_ms=4981.3 prompt=5147 cached=5125 prefill_ms=54.217 decode_ms=4882.406 tool_calls=1
+2026-12-05 03:18:20,249 INFO    harness.runner | tool_start task=multi_turn_long_context_118 turn=1 step=0 name=remove_stock_from_watchlist valid=True
+2026-12-05 03:18:20,249 INFO    harness.runner | tool_finish task=multi_turn_long_context_118 turn=1 step=0 name=remove_stock_from_watchlist elapsed_ms=0.0 result_chars=61
+2026-12-05 03:18:20,250 INFO    harness.runner | request_start task=multi_turn_long_context_118 turn=1 step=1 messages=7
+2026-12-05 03:18:25,740 INFO    harness.runner | request_finish task=multi_turn_long_context_118 turn=1 step=1 wall_ms=5490.3 prompt=5197 cached=5147 prefill_ms=63.149 decode_ms=5386.993 tool_calls=0
+2026-12-05 03:18:25,741 INFO    harness.runner | turn_finish task=multi_turn_long_context_118 turn=1 passed=True reason=None wall_ms=10473.5
+2026-12-05 03:18:25,741 INFO    harness.runner | turn_start task=multi_turn_long_context_118 turn=3/5
+2026-12-05 03:18:25,741 INFO    harness.runner | request_start task=multi_turn_long_context_118 turn=2 step=0 messages=9
+2026-12-05 03:18:38,618 INFO    harness.runner | request_finish task=multi_turn_long_context_118 turn=2 step=0 wall_ms=12876.3 prompt=5287 cached=5197 prefill_ms=97.433 decode_ms=12738.552 tool_calls=0
+2026-12-05 03:18:38,619 INFO    harness.runner | turn_finish task=multi_turn_long_context_118 turn=2 passed=False reason=empty_turn_model_response wall_ms=12878.1
+2026-12-05 03:18:38,619 INFO    harness.runner | turn_start task=multi_turn_long_context_118 turn=4/5
+2026-12-05 03:18:38,619 INFO    harness.runner | request_start task=multi_turn_long_context_118 turn=3 step=0 messages=11
+2026-12-05 03:18:49,775 INFO    harness.runner | request_finish task=multi_turn_long_context_118 turn=3 step=0 wall_ms=11154.7 prompt=5384 cached=5287 prefill_ms=114.448 decode_ms=11001.839 tool_calls=0
+2026-12-05 03:18:49,779 INFO    harness.runner | turn_finish task=multi_turn_long_context_118 turn=3 passed=False reason=empty_turn_model_response wall_ms=11159.3
+2026-12-05 03:18:49,779 INFO    harness.runner | turn_start task=multi_turn_long_context_118 turn=5/5
+2026-12-05 03:18:49,779 INFO    harness.runner | request_start task=multi_turn_long_context_118 turn=4 step=0 messages=13
+2026-12-05 03:18:54,213 INFO    harness.runner | request_finish task=multi_turn_long_context_118 turn=4 step=0 wall_ms=4433.5 prompt=5488 cached=5384 prefill_ms=135.688 decode_ms=4245.599 tool_calls=1
+2026-12-05 03:18:54,213 INFO    harness.runner | tool_start task=multi_turn_long_context_118 turn=4 step=0 name=cancel_order valid=True
+2026-12-05 03:18:54,213 INFO    harness.runner | tool_finish task=multi_turn_long_context_118 turn=4 step=0 name=cancel_order elapsed_ms=0.0 result_chars=66
+2026-12-05 03:18:54,214 INFO    harness.runner | request_start task=multi_turn_long_context_118 turn=4 step=1 messages=15
+2026-12-05 03:19:06,478 INFO    harness.runner | request_finish task=multi_turn_long_context_118 turn=4 step=1 wall_ms=12263.5 prompt=5546 cached=5488 prefill_ms=76.262 decode_ms=12145.681 tool_calls=0
+2026-12-05 03:19:06,478 INFO    harness.runner | turn_finish task=multi_turn_long_context_118 turn=4 passed=False reason=instance_state_mismatch wall_ms=16699.4
+2026-12-05 03:19:06,479 INFO    harness.runner | session_finish task=multi_turn_long_context_118 success=False requests=8 wall_ms=217559.6
+    success=False turns_passed=2/5 calls_valid=3/3 wall=218s
+[03:19:06] 6/18 multi_turn_long_context_120
+2026-12-05 03:19:06,480 INFO    harness.runner | session_start task=multi_turn_long_context_120 turns=3 cache=True
+2026-12-05 03:19:06,484 INFO    harness.runner | turn_start task=multi_turn_long_context_120 turn=1/3
+2026-12-05 03:19:06,484 INFO    harness.runner | request_start task=multi_turn_long_context_120 turn=0 step=0 messages=1
+2026-12-05 03:19:36,640 INFO    harness.runner | request_finish task=multi_turn_long_context_120 turn=0 step=0 wall_ms=30155.3 prompt=3113 cached=3085 prefill_ms=54.11 decode_ms=30058.717 tool_calls=2
+2026-12-05 03:19:36,644 INFO    harness.runner | tool_start task=multi_turn_long_context_120 turn=0 step=0 name=get_symbol_by_name valid=True
+2026-12-05 03:19:36,644 INFO    harness.runner | tool_finish task=multi_turn_long_context_120 turn=0 step=0 name=get_symbol_by_name elapsed_ms=0.0 result_chars=18
+2026-12-05 03:19:36,645 INFO    harness.runner | tool_start task=multi_turn_long_context_120 turn=0 step=0 name=place_order valid=True
+2026-12-05 03:19:36,645 INFO    harness.runner | tool_finish task=multi_turn_long_context_120 turn=0 step=0 name=place_order elapsed_ms=0.0 result_chars=62
+2026-12-05 03:19:36,645 INFO    harness.runner | request_start task=multi_turn_long_context_120 turn=0 step=1 messages=4
+2026-12-05 03:20:14,241 INFO    harness.runner | request_finish task=multi_turn_long_context_120 turn=0 step=1 wall_ms=37594.0 prompt=3222 cached=3113 prefill_ms=164.134 decode_ms=37387.275 tool_calls=2
+2026-12-05 03:20:14,242 INFO    harness.runner | tool_start task=multi_turn_long_context_120 turn=0 step=1 name=get_stock_info valid=True
+2026-12-05 03:20:14,243 INFO    harness.runner | tool_finish task=multi_turn_long_context_120 turn=0 step=1 name=get_stock_info elapsed_ms=0.6 result_chars=7983
+2026-12-05 03:20:14,243 INFO    harness.runner | tool_start task=multi_turn_long_context_120 turn=0 step=1 name=place_order valid=True
+2026-12-05 03:20:14,243 INFO    harness.runner | tool_finish task=multi_turn_long_context_120 turn=0 step=1 name=place_order elapsed_ms=0.0 result_chars=93
+2026-12-05 03:20:14,247 INFO    harness.runner | request_start task=multi_turn_long_context_120 turn=0 step=2 messages=7
+2026-12-05 03:20:22,025 INFO    harness.runner | request_finish task=multi_turn_long_context_120 turn=0 step=2 wall_ms=7777.7 prompt=11294 cached=3222 prefill_ms=5133.785 decode_ms=2603.745 tool_calls=0
+2026-12-05 03:20:22,026 INFO    harness.runner | turn_finish task=multi_turn_long_context_120 turn=0 passed=False reason=instance_state_mismatch wall_ms=75542.0
+2026-12-05 03:20:22,027 INFO    harness.runner | turn_start task=multi_turn_long_context_120 turn=2/3
+2026-12-05 03:20:22,027 INFO    harness.runner | request_start task=multi_turn_long_context_120 turn=1 step=0 messages=9
+2026-12-05 03:20:42,150 INFO    harness.runner | request_finish task=multi_turn_long_context_120 turn=1 step=0 wall_ms=20123.2 prompt=11383 cached=11294 prefill_ms=100.637 decode_ms=19986.201 tool_calls=0
+2026-12-05 03:20:42,151 INFO    harness.runner | turn_finish task=multi_turn_long_context_120 turn=1 passed=False reason=empty_turn_model_response wall_ms=20124.3
+2026-12-05 03:20:42,151 INFO    harness.runner | turn_start task=multi_turn_long_context_120 turn=3/3
+2026-12-05 03:20:42,151 INFO    harness.runner | request_start task=multi_turn_long_context_120 turn=2 step=0 messages=11
+2026-12-05 03:20:55,859 INFO    harness.runner | request_finish task=multi_turn_long_context_120 turn=2 step=0 wall_ms=13707.8 prompt=11504 cached=11383 prefill_ms=141.271 decode_ms=13526.936 tool_calls=1
+2026-12-05 03:20:55,860 INFO    harness.runner | tool_start task=multi_turn_long_context_120 turn=2 step=0 name=cancel_order valid=True
+2026-12-05 03:20:55,860 INFO    harness.runner | tool_finish task=multi_turn_long_context_120 turn=2 step=0 name=cancel_order elapsed_ms=0.0 result_chars=42
+2026-12-05 03:20:55,860 INFO    harness.runner | request_start task=multi_turn_long_context_120 turn=2 step=1 messages=13
+2026-12-05 03:21:04,913 INFO    harness.runner | request_finish task=multi_turn_long_context_120 turn=2 step=1 wall_ms=9052.2 prompt=11558 cached=11504 prefill_ms=80.601 decode_ms=8928.706 tool_calls=0
+2026-12-05 03:21:04,913 INFO    harness.runner | turn_finish task=multi_turn_long_context_120 turn=2 passed=False reason=instance_state_mismatch wall_ms=22761.9
+2026-12-05 03:21:04,913 INFO    harness.runner | session_finish task=multi_turn_long_context_120 success=False requests=6 wall_ms=118428.9
+    success=False turns_passed=0/3 calls_valid=5/5 wall=118s
+[03:21:04] 7/18 multi_turn_long_context_127
+2026-12-05 03:21:04,915 INFO    harness.runner | session_start task=multi_turn_long_context_127 turns=4 cache=True
+2026-12-05 03:21:04,917 INFO    harness.runner | turn_start task=multi_turn_long_context_127 turn=1/4
+2026-12-05 03:21:04,917 INFO    harness.runner | request_start task=multi_turn_long_context_127 turn=0 step=0 messages=1
+2026-12-05 03:21:12,491 INFO    harness.runner | request_finish task=multi_turn_long_context_127 turn=0 step=0 wall_ms=7573.6 prompt=3117 cached=3086 prefill_ms=127.882 decode_ms=4121.969 tool_calls=1
+2026-12-05 03:21:12,492 INFO    harness.runner | tool_start task=multi_turn_long_context_127 turn=0 step=0 name=get_watchlist valid=True
+2026-12-05 03:21:12,492 INFO    harness.runner | tool_finish task=multi_turn_long_context_127 turn=0 step=0 name=get_watchlist elapsed_ms=0.1 result_chars=3495
+2026-12-05 03:21:12,493 INFO    harness.runner | request_start task=multi_turn_long_context_127 turn=0 step=1 messages=3
+2026-12-05 03:23:44,109 INFO    harness.runner | request_finish task=multi_turn_long_context_127 turn=0 step=1 wall_ms=151615.2 prompt=5117 cached=3117 prefill_ms=879.491 decode_ms=150658.848 tool_calls=0
+2026-12-05 03:23:44,109 INFO    harness.runner | turn_finish task=multi_turn_long_context_127 turn=0 passed=True reason=None wall_ms=159192.2
+2026-12-05 03:23:44,109 INFO    harness.runner | turn_start task=multi_turn_long_context_127 turn=2/4
+2026-12-05 03:23:44,109 INFO    harness.runner | request_start task=multi_turn_long_context_127 turn=1 step=0 messages=5
+2026-12-05 03:23:52,632 INFO    harness.runner | request_finish task=multi_turn_long_context_127 turn=1 step=0 wall_ms=8521.9 prompt=9040 cached=5117 prefill_ms=2502.514 decode_ms=5983.366 tool_calls=1
+2026-12-05 03:23:52,632 INFO    harness.runner | tool_start task=multi_turn_long_context_127 turn=1 step=0 name=remove_stock_from_watchlist valid=True
+2026-12-05 03:23:52,632 INFO    harness.runner | tool_finish task=multi_turn_long_context_127 turn=1 step=0 name=remove_stock_from_watchlist elapsed_ms=0.0 result_chars=60
+2026-12-05 03:23:52,632 INFO    harness.runner | request_start task=multi_turn_long_context_127 turn=1 step=1 messages=7
+2026-12-05 03:23:58,229 INFO    harness.runner | request_finish task=multi_turn_long_context_127 turn=1 step=1 wall_ms=5595.8 prompt=9090 cached=9040 prefill_ms=82.226 decode_ms=5474.957 tool_calls=0
+2026-12-05 03:23:58,229 INFO    harness.runner | turn_finish task=multi_turn_long_context_127 turn=1 passed=True reason=None wall_ms=14119.8
+2026-12-05 03:23:58,229 INFO    harness.runner | turn_start task=multi_turn_long_context_127 turn=3/4
+2026-12-05 03:23:58,229 INFO    harness.runner | request_start task=multi_turn_long_context_127 turn=2 step=0 messages=9
+2026-12-05 03:24:38,274 INFO    harness.runner | request_finish task=multi_turn_long_context_127 turn=2 step=0 wall_ms=40044.2 prompt=9155 cached=9090 prefill_ms=88.106 decode_ms=39916.078 tool_calls=1
+2026-12-05 03:24:38,274 INFO    harness.runner | tool_start task=multi_turn_long_context_127 turn=2 step=0 name=place_order valid=True
+2026-12-05 03:24:38,275 INFO    harness.runner | tool_finish task=multi_turn_long_context_127 turn=2 step=0 name=place_order elapsed_ms=0.0 result_chars=92
+2026-12-05 03:24:38,275 INFO    harness.runner | request_start task=multi_turn_long_context_127 turn=2 step=1 messages=11
+2026-12-05 03:24:59,276 INFO    harness.runner | request_finish task=multi_turn_long_context_127 turn=2 step=1 wall_ms=21001.0 prompt=9255 cached=9155 prefill_ms=133.901 decode_ms=20825.486 tool_calls=0
+2026-12-05 03:24:59,277 INFO    harness.runner | turn_finish task=multi_turn_long_context_127 turn=2 passed=False reason=instance_state_mismatch wall_ms=61048.0
+2026-12-05 03:24:59,278 INFO    harness.runner | turn_start task=multi_turn_long_context_127 turn=4/4
+2026-12-05 03:24:59,278 INFO    harness.runner | request_start task=multi_turn_long_context_127 turn=3 step=0 messages=13
+2026-12-05 03:25:14,026 INFO    harness.runner | request_finish task=multi_turn_long_context_127 turn=3 step=0 wall_ms=14747.5 prompt=9383 cached=9255 prefill_ms=117.461 decode_ms=14588.345 tool_calls=0
+2026-12-05 03:25:14,026 INFO    harness.runner | turn_finish task=multi_turn_long_context_127 turn=3 passed=False reason=empty_turn_model_response wall_ms=14748.6
+2026-12-05 03:25:14,027 INFO    harness.runner | session_finish task=multi_turn_long_context_127 success=False requests=7 wall_ms=249109.5
+    success=False turns_passed=2/4 calls_valid=3/3 wall=249s
+[03:25:14] 8/18 multi_turn_long_context_131
+2026-12-05 03:25:14,028 INFO    harness.runner | session_start task=multi_turn_long_context_131 turns=7 cache=True
+2026-12-05 03:25:14,030 INFO    harness.runner | turn_start task=multi_turn_long_context_131 turn=1/7
+2026-12-05 03:25:14,030 INFO    harness.runner | request_start task=multi_turn_long_context_131 turn=0 step=0 messages=1
+2026-12-05 03:25:19,290 INFO    harness.runner | request_finish task=multi_turn_long_context_131 turn=0 step=0 wall_ms=5259.7 prompt=3108 cached=3085 prefill_ms=52.663 decode_ms=4065.562 tool_calls=1
+2026-12-05 03:25:19,291 INFO    harness.runner | tool_start task=multi_turn_long_context_131 turn=0 step=0 name=get_current_time valid=True
+2026-12-05 03:25:19,291 INFO    harness.runner | tool_finish task=multi_turn_long_context_131 turn=0 step=0 name=get_current_time elapsed_ms=0.1 result_chars=28
+2026-12-05 03:25:19,291 INFO    harness.runner | request_start task=multi_turn_long_context_131 turn=0 step=1 messages=3
+2026-12-05 03:25:30,069 INFO    harness.runner | request_finish task=multi_turn_long_context_131 turn=0 step=1 wall_ms=10777.8 prompt=3149 cached=3108 prefill_ms=51.411 decode_ms=10696.504 tool_calls=0
+2026-12-05 03:25:30,070 INFO    harness.runner | turn_finish task=multi_turn_long_context_131 turn=0 passed=True reason=None wall_ms=16039.3
+2026-12-05 03:25:30,070 INFO    harness.runner | turn_start task=multi_turn_long_context_131 turn=2/7
+2026-12-05 03:25:30,070 INFO    harness.runner | request_start task=multi_turn_long_context_131 turn=1 step=0 messages=5
+2026-12-05 03:25:34,445 INFO    harness.runner | request_finish task=multi_turn_long_context_131 turn=1 step=0 wall_ms=4374.7 prompt=3224 cached=3149 prefill_ms=69.805 decode_ms=4275.574 tool_calls=1
+2026-12-05 03:25:34,445 INFO    harness.runner | tool_start task=multi_turn_long_context_131 turn=1 step=0 name=get_available_stocks valid=True
+2026-12-05 03:25:34,445 INFO    harness.runner | tool_finish task=multi_turn_long_context_131 turn=1 step=0 name=get_available_stocks elapsed_ms=0.2 result_chars=7051
+2026-12-05 03:25:34,446 INFO    harness.runner | request_start task=multi_turn_long_context_131 turn=1 step=1 messages=7
+2026-12-05 03:28:23,629 INFO    harness.runner | request_finish task=multi_turn_long_context_131 turn=1 step=1 wall_ms=169183.4 prompt=7240 cached=3224 prefill_ms=2336.462 decode_ms=166810.593 tool_calls=0
+2026-12-05 03:28:23,631 INFO    harness.runner | turn_finish task=multi_turn_long_context_131 turn=1 passed=True reason=None wall_ms=173561.3
+2026-12-05 03:28:23,631 INFO    harness.runner | turn_start task=multi_turn_long_context_131 turn=3/7
+2026-12-05 03:28:23,631 INFO    harness.runner | request_start task=multi_turn_long_context_131 turn=2 step=0 messages=9
+2026-12-05 03:28:33,411 INFO    harness.runner | request_finish task=multi_turn_long_context_131 turn=2 step=0 wall_ms=9779.1 prompt=11108 cached=7240 prefill_ms=2853.003 decode_ms=6879.559 tool_calls=1
+2026-12-05 03:28:33,411 INFO    harness.runner | tool_start task=multi_turn_long_context_131 turn=2 step=0 name=get_stock_info valid=True
+2026-12-05 03:28:33,412 INFO    harness.runner | tool_finish task=multi_turn_long_context_131 turn=2 step=0 name=get_stock_info elapsed_ms=0.7 result_chars=7983
+2026-12-05 03:28:33,412 INFO    harness.runner | request_start task=multi_turn_long_context_131 turn=2 step=1 messages=11
+2026-12-05 03:28:33,462 ERROR   harness.llm_client | http_error status=400 elapsed_s=0.0
+2026-12-05 03:28:33,462 ERROR   harness.runner | request_error task=multi_turn_long_context_131 turn=2 step=1 type=ServerError
+2026-12-05 03:28:33,463 INFO    harness.runner | turn_finish task=multi_turn_long_context_131 turn=2 passed=False reason=aborted wall_ms=9831.5
+2026-12-05 03:28:33,463 INFO    harness.runner | session_finish task=multi_turn_long_context_131 success=False requests=5 wall_ms=199432.9
+    success=False turns_passed=2/3 calls_valid=3/3 wall=199s
+[03:28:33] 9/18 multi_turn_long_context_132
+2026-12-05 03:28:33,464 INFO    harness.runner | session_start task=multi_turn_long_context_132 turns=2 cache=True
+2026-12-05 03:28:33,466 INFO    harness.runner | turn_start task=multi_turn_long_context_132 turn=1/2
+2026-12-05 03:28:33,466 INFO    harness.runner | request_start task=multi_turn_long_context_132 turn=0 step=0 messages=1
+2026-12-05 03:28:45,492 INFO    harness.runner | request_finish task=multi_turn_long_context_132 turn=0 step=0 wall_ms=12025.7 prompt=3123 cached=3086 prefill_ms=54.092 decode_ms=10157.37 tool_calls=2
+2026-12-05 03:28:45,492 INFO    harness.runner | tool_start task=multi_turn_long_context_132 turn=0 step=0 name=get_stock_info valid=True
+2026-12-05 03:28:45,493 INFO    harness.runner | tool_finish task=multi_turn_long_context_132 turn=0 step=0 name=get_stock_info elapsed_ms=0.7 result_chars=7983
+2026-12-05 03:28:45,493 INFO    harness.runner | tool_start task=multi_turn_long_context_132 turn=0 step=0 name=add_to_watchlist valid=True
+2026-12-05 03:28:45,493 INFO    harness.runner | tool_finish task=multi_turn_long_context_132 turn=0 step=0 name=add_to_watchlist elapsed_ms=0.0 result_chars=31
+2026-12-05 03:28:45,494 INFO    harness.runner | request_start task=multi_turn_long_context_132 turn=0 step=1 messages=4
+2026-12-05 03:31:37,181 INFO    harness.runner | request_finish task=multi_turn_long_context_132 turn=0 step=1 wall_ms=171686.7 prompt=11140 cached=3123 prefill_ms=5243.668 decode_ms=166407.945 tool_calls=0
+2026-12-05 03:31:37,182 INFO    harness.runner | turn_finish task=multi_turn_long_context_132 turn=0 passed=True reason=None wall_ms=183715.9
+2026-12-05 03:31:37,182 INFO    harness.runner | turn_start task=multi_turn_long_context_132 turn=2/2
+2026-12-05 03:31:37,182 INFO    harness.runner | request_start task=multi_turn_long_context_132 turn=1 step=0 messages=6
+2026-12-05 03:31:55,537 INFO    harness.runner | request_finish task=multi_turn_long_context_132 turn=1 step=0 wall_ms=18352.3 prompt=15265 cached=11140 prefill_ms=3501.165 decode_ms=14808.056 tool_calls=0
+2026-12-05 03:31:55,538 INFO    harness.runner | turn_finish task=multi_turn_long_context_132 turn=1 passed=False reason=empty_turn_model_response wall_ms=18355.4
+2026-12-05 03:31:55,538 INFO    harness.runner | session_finish task=multi_turn_long_context_132 success=False requests=3 wall_ms=202071.9
+    success=False turns_passed=1/2 calls_valid=2/2 wall=202s
+[03:31:55] 10/18 multi_turn_long_context_138
+2026-12-05 03:31:55,539 INFO    harness.runner | session_start task=multi_turn_long_context_138 turns=5 cache=True
+2026-12-05 03:31:55,542 INFO    harness.runner | turn_start task=multi_turn_long_context_138 turn=1/5
+2026-12-05 03:31:55,542 INFO    harness.runner | request_start task=multi_turn_long_context_138 turn=0 step=0 messages=1
+2026-12-05 03:32:10,413 INFO    harness.runner | request_finish task=multi_turn_long_context_138 turn=0 step=0 wall_ms=14870.4 prompt=3126 cached=3086 prefill_ms=52.564 decode_ms=12916.862 tool_calls=1
+2026-12-05 03:32:10,414 INFO    harness.runner | tool_start task=multi_turn_long_context_138 turn=0 step=0 name=get_stock_info valid=True
+2026-12-05 03:32:10,414 INFO    harness.runner | tool_finish task=multi_turn_long_context_138 turn=0 step=0 name=get_stock_info elapsed_ms=0.0 result_chars=49
+2026-12-05 03:32:10,414 INFO    harness.runner | request_start task=multi_turn_long_context_138 turn=0 step=1 messages=3
+2026-12-05 03:32:16,954 INFO    harness.runner | request_finish task=multi_turn_long_context_138 turn=0 step=1 wall_ms=6540.1 prompt=3177 cached=3126 prefill_ms=53.342 decode_ms=6456.824 tool_calls=1
+2026-12-05 03:32:16,955 INFO    harness.runner | tool_start task=multi_turn_long_context_138 turn=0 step=1 name=get_symbol_by_name valid=True
+2026-12-05 03:32:16,955 INFO    harness.runner | tool_finish task=multi_turn_long_context_138 turn=0 step=1 name=get_symbol_by_name elapsed_ms=0.0 result_chars=18
+2026-12-05 03:32:16,955 INFO    harness.runner | request_start task=multi_turn_long_context_138 turn=0 step=2 messages=5
+2026-12-05 03:32:26,042 INFO    harness.runner | request_finish task=multi_turn_long_context_138 turn=0 step=2 wall_ms=9086.3 prompt=3220 cached=3177 prefill_ms=46.848 decode_ms=9008.533 tool_calls=1
+2026-12-05 03:32:26,042 INFO    harness.runner | tool_start task=multi_turn_long_context_138 turn=0 step=2 name=get_stock_info valid=True
+2026-12-05 03:32:26,044 INFO    harness.runner | tool_finish task=multi_turn_long_context_138 turn=0 step=2 name=get_stock_info elapsed_ms=1.3 result_chars=7983
+2026-12-05 03:32:26,044 INFO    harness.runner | request_start task=multi_turn_long_context_138 turn=0 step=3 messages=7
+2026-12-05 03:32:57,262 INFO    harness.runner | request_finish task=multi_turn_long_context_138 turn=0 step=3 wall_ms=31217.6 prompt=11198 cached=3220 prefill_ms=5012.796 decode_ms=26168.739 tool_calls=0
+2026-12-05 03:32:57,263 INFO    harness.runner | turn_finish task=multi_turn_long_context_138 turn=0 passed=True reason=None wall_ms=61721.0
+2026-12-05 03:32:57,264 INFO    harness.runner | turn_start task=multi_turn_long_context_138 turn=2/5
+2026-12-05 03:32:57,264 INFO    harness.runner | request_start task=multi_turn_long_context_138 turn=1 step=0 messages=9
+2026-12-05 03:33:10,232 INFO    harness.runner | request_finish task=multi_turn_long_context_138 turn=1 step=0 wall_ms=12967.4 prompt=11572 cached=11198 prefill_ms=311.439 decode_ms=12607.422 tool_calls=1
+2026-12-05 03:33:10,232 INFO    harness.runner | tool_start task=multi_turn_long_context_138 turn=1 step=0 name=place_order valid=True
+2026-12-05 03:33:10,232 INFO    harness.runner | tool_finish task=multi_turn_long_context_138 turn=1 step=0 name=place_order elapsed_ms=0.0 result_chars=93
+2026-12-05 03:33:10,232 INFO    harness.runner | request_start task=multi_turn_long_context_138 turn=1 step=1 messages=11
+2026-12-05 03:33:29,980 INFO    harness.runner | request_finish task=multi_turn_long_context_138 turn=1 step=1 wall_ms=19747.2 prompt=11674 cached=11572 prefill_ms=146.078 decode_ms=19561.805 tool_calls=0
+2026-12-05 03:33:29,980 INFO    harness.runner | turn_finish task=multi_turn_long_context_138 turn=1 passed=True reason=None wall_ms=32716.6
+2026-12-05 03:33:29,980 INFO    harness.runner | turn_start task=multi_turn_long_context_138 turn=3/5
+2026-12-05 03:33:29,980 INFO    harness.runner | request_start task=multi_turn_long_context_138 turn=2 step=0 messages=13
+2026-12-05 03:33:45,773 INFO    harness.runner | request_finish task=multi_turn_long_context_138 turn=2 step=0 wall_ms=15792.2 prompt=11824 cached=11674 prefill_ms=146.46 decode_ms=15603.901 tool_calls=1
+2026-12-05 03:33:45,773 INFO    harness.runner | tool_start task=multi_turn_long_context_138 turn=2 step=0 name=get_order_details valid=True
+2026-12-05 03:33:45,774 INFO    harness.runner | tool_finish task=multi_turn_long_context_138 turn=2 step=0 name=get_order_details elapsed_ms=0.2 result_chars=7347
+2026-12-05 03:33:45,774 INFO    harness.runner | request_start task=multi_turn_long_context_138 turn=2 step=1 messages=15
+2026-12-05 03:34:21,205 INFO    harness.runner | request_finish task=multi_turn_long_context_138 turn=2 step=1 wall_ms=35430.6 prompt=13439 cached=11824 prefill_ms=1391.361 decode_ms=33985.214 tool_calls=0
+2026-12-05 03:34:21,206 INFO    harness.runner | turn_finish task=multi_turn_long_context_138 turn=2 passed=True reason=None wall_ms=51225.5
+2026-12-05 03:34:21,206 INFO    harness.runner | turn_start task=multi_turn_long_context_138 turn=4/5
+2026-12-05 03:34:21,206 INFO    harness.runner | request_start task=multi_turn_long_context_138 turn=3 step=0 messages=17
+2026-12-05 03:34:36,319 INFO    harness.runner | request_finish task=multi_turn_long_context_138 turn=3 step=0 wall_ms=15112.4 prompt=13905 cached=13439 prefill_ms=413.35 decode_ms=14641.417 tool_calls=2
+2026-12-05 03:34:36,320 INFO    harness.runner | tool_start task=multi_turn_long_context_138 turn=3 step=0 name=get_user_id valid=True
+2026-12-05 03:34:36,320 INFO    harness.runner | tool_finish task=multi_turn_long_context_138 turn=3 step=0 name=get_user_id elapsed_ms=0.0 result_chars=21
+2026-12-05 03:34:36,320 INFO    harness.runner | tool_start task=multi_turn_long_context_138 turn=3 step=0 name=send_message valid=True
+2026-12-05 03:34:36,320 INFO    harness.runner | tool_finish task=multi_turn_long_context_138 turn=3 step=0 name=send_message elapsed_ms=0.0 result_chars=47
+2026-12-05 03:34:36,320 INFO    harness.runner | request_start task=multi_turn_long_context_138 turn=3 step=1 messages=20
+2026-12-05 03:34:52,269 INFO    harness.runner | request_finish task=multi_turn_long_context_138 turn=3 step=1 wall_ms=15948.4 prompt=14007 cached=13905 prefill_ms=157.967 decode_ms=15729.253 tool_calls=1
+2026-12-05 03:34:52,270 INFO    harness.runner | tool_start task=multi_turn_long_context_138 turn=3 step=1 name=get_user_id valid=True
+2026-12-05 03:34:52,270 INFO    harness.runner | tool_finish task=multi_turn_long_context_138 turn=3 step=1 name=get_user_id elapsed_ms=0.0 result_chars=21
+2026-12-05 03:34:52,270 INFO    harness.runner | request_start task=multi_turn_long_context_138 turn=3 step=2 messages=22
+2026-12-05 03:35:03,703 INFO    harness.runner | request_finish task=multi_turn_long_context_138 turn=3 step=2 wall_ms=11432.7 prompt=14050 cached=14007 prefill_ms=91.032 decode_ms=11281.17 tool_calls=1
+2026-12-05 03:35:03,703 INFO    harness.runner | tool_start task=multi_turn_long_context_138 turn=3 step=2 name=send_message valid=True
+2026-12-05 03:35:03,703 INFO    harness.runner | tool_finish task=multi_turn_long_context_138 turn=3 step=2 name=send_message elapsed_ms=0.1 result_chars=107
+2026-12-05 03:35:03,704 INFO    harness.runner | request_start task=multi_turn_long_context_138 turn=3 step=3 messages=24
+2026-12-05 03:35:14,063 INFO    harness.runner | request_finish task=multi_turn_long_context_138 turn=3 step=3 wall_ms=10358.7 prompt=14136 cached=14050 prefill_ms=114.67 decode_ms=10182.795 tool_calls=0
+2026-12-05 03:35:14,063 INFO    harness.runner | turn_finish task=multi_turn_long_context_138 turn=3 passed=True reason=None wall_ms=52856.9
+2026-12-05 03:35:14,063 INFO    harness.runner | turn_start task=multi_turn_long_context_138 turn=5/5
+2026-12-05 03:35:14,064 INFO    harness.runner | request_start task=multi_turn_long_context_138 turn=4 step=0 messages=26
+2026-12-05 03:35:22,762 INFO    harness.runner | request_finish task=multi_turn_long_context_138 turn=4 step=0 wall_ms=8698.1 prompt=14213 cached=14136 prefill_ms=138.251 decode_ms=8497.818 tool_calls=1
+2026-12-05 03:35:22,763 INFO    harness.runner | tool_start task=multi_turn_long_context_138 turn=4 step=0 name=delete_message valid=True
+2026-12-05 03:35:22,763 INFO    harness.runner | tool_finish task=multi_turn_long_context_138 turn=4 step=0 name=delete_message elapsed_ms=0.1 result_chars=45
+2026-12-05 03:35:22,763 INFO    harness.runner | request_start task=multi_turn_long_context_138 turn=4 step=1 messages=28
+2026-12-05 03:35:35,972 INFO    harness.runner | request_finish task=multi_turn_long_context_138 turn=4 step=1 wall_ms=13208.7 prompt=14268 cached=14213 prefill_ms=103.013 decode_ms=13040.993 tool_calls=1
+2026-12-05 03:35:35,973 INFO    harness.runner | tool_start task=multi_turn_long_context_138 turn=4 step=1 name=delete_message valid=True
+2026-12-05 03:35:35,973 INFO    harness.runner | tool_finish task=multi_turn_long_context_138 turn=4 step=1 name=delete_message elapsed_ms=0.1 result_chars=118
+2026-12-05 03:35:35,973 INFO    harness.runner | request_start task=multi_turn_long_context_138 turn=4 step=2 messages=30
+2026-12-05 03:35:42,908 INFO    harness.runner | request_finish task=multi_turn_long_context_138 turn=4 step=2 wall_ms=6934.6 prompt=14337 cached=14268 prefill_ms=108.239 decode_ms=6757.757 tool_calls=0
+2026-12-05 03:35:42,909 INFO    harness.runner | turn_finish task=multi_turn_long_context_138 turn=4 passed=True reason=None wall_ms=28844.9
+2026-12-05 03:35:42,909 INFO    harness.runner | session_finish task=multi_turn_long_context_138 success=True requests=15 wall_ms=227366.4
+    success=True turns_passed=5/5 calls_valid=11/11 wall=227s
+[03:35:42] 11/18 multi_turn_long_context_143
+2026-12-05 03:35:42,909 INFO    harness.runner | session_start task=multi_turn_long_context_143 turns=4 cache=True
+2026-12-05 03:35:42,912 INFO    harness.runner | turn_start task=multi_turn_long_context_143 turn=1/4
+2026-12-05 03:35:42,912 INFO    harness.runner | request_start task=multi_turn_long_context_143 turn=0 step=0 messages=1
+2026-12-05 03:35:50,073 INFO    harness.runner | request_finish task=multi_turn_long_context_143 turn=0 step=0 wall_ms=7160.4 prompt=3122 cached=3086 prefill_ms=61.154 decode_ms=5150.139 tool_calls=1
+2026-12-05 03:35:50,073 INFO    harness.runner | tool_start task=multi_turn_long_context_143 turn=0 step=0 name=add_to_watchlist valid=True
+2026-12-05 03:35:50,073 INFO    harness.runner | tool_finish task=multi_turn_long_context_143 turn=0 step=0 name=add_to_watchlist elapsed_ms=0.0 result_chars=31
+2026-12-05 03:35:50,073 INFO    harness.runner | request_start task=multi_turn_long_context_143 turn=0 step=1 messages=3
+2026-12-05 03:35:57,895 INFO    harness.runner | request_finish task=multi_turn_long_context_143 turn=0 step=1 wall_ms=7821.2 prompt=3170 cached=3122 prefill_ms=61.648 decode_ms=7729.85 tool_calls=0
+2026-12-05 03:35:57,896 INFO    harness.runner | turn_finish task=multi_turn_long_context_143 turn=0 passed=True reason=None wall_ms=14983.4
+2026-12-05 03:35:57,896 INFO    harness.runner | turn_start task=multi_turn_long_context_143 turn=2/4
+2026-12-05 03:35:57,896 INFO    harness.runner | request_start task=multi_turn_long_context_143 turn=1 step=0 messages=5
+2026-12-05 03:36:10,587 INFO    harness.runner | request_finish task=multi_turn_long_context_143 turn=1 step=0 wall_ms=12690.7 prompt=3273 cached=3170 prefill_ms=96.798 decode_ms=12562.124 tool_calls=0
+2026-12-05 03:36:10,587 INFO    harness.runner | turn_finish task=multi_turn_long_context_143 turn=1 passed=False reason=empty_turn_model_response wall_ms=12691.8
+2026-12-05 03:36:10,588 INFO    harness.runner | turn_start task=multi_turn_long_context_143 turn=3/4
+2026-12-05 03:36:10,588 INFO    harness.runner | request_start task=multi_turn_long_context_143 turn=2 step=0 messages=7
+2026-12-05 03:36:21,691 INFO    harness.runner | request_finish task=multi_turn_long_context_143 turn=2 step=0 wall_ms=11103.0 prompt=3350 cached=3273 prefill_ms=74.563 decode_ms=10993.95 tool_calls=0
+2026-12-05 03:36:21,692 INFO    harness.runner | turn_finish task=multi_turn_long_context_143 turn=2 passed=False reason=empty_turn_model_response wall_ms=11103.9
+2026-12-05 03:36:21,692 INFO    harness.runner | turn_start task=multi_turn_long_context_143 turn=4/4
+2026-12-05 03:36:21,692 INFO    harness.runner | request_start task=multi_turn_long_context_143 turn=3 step=0 messages=9
+2026-12-05 03:36:46,616 INFO    harness.runner | request_finish task=multi_turn_long_context_143 turn=3 step=0 wall_ms=24923.2 prompt=3499 cached=3350 prefill_ms=112.839 decode_ms=24774.846 tool_calls=0
+2026-12-05 03:36:46,616 INFO    harness.runner | turn_finish task=multi_turn_long_context_143 turn=3 passed=False reason=empty_turn_model_response wall_ms=24924.3
+2026-12-05 03:36:46,617 INFO    harness.runner | session_finish task=multi_turn_long_context_143 success=False requests=5 wall_ms=63704.4
+    success=False turns_passed=1/4 calls_valid=1/1 wall=64s
+[03:36:46] 12/18 multi_turn_long_context_145
+2026-12-05 03:36:46,617 INFO    harness.runner | session_start task=multi_turn_long_context_145 turns=5 cache=True
+2026-12-05 03:36:46,619 INFO    harness.runner | turn_start task=multi_turn_long_context_145 turn=1/5
+2026-12-05 03:36:46,620 INFO    harness.runner | request_start task=multi_turn_long_context_145 turn=0 step=0 messages=1
+2026-12-05 03:36:58,899 INFO    harness.runner | request_finish task=multi_turn_long_context_145 turn=0 step=0 wall_ms=12279.0 prompt=3127 cached=3085 prefill_ms=28.072 decode_ms=12223.666 tool_calls=1
+2026-12-05 03:36:58,899 INFO    harness.runner | tool_start task=multi_turn_long_context_145 turn=0 step=0 name=get_symbol_by_name valid=True
+2026-12-05 03:36:58,900 INFO    harness.runner | tool_finish task=multi_turn_long_context_145 turn=0 step=0 name=get_symbol_by_name elapsed_ms=0.0 result_chars=18
+2026-12-05 03:36:58,900 INFO    harness.runner | request_start task=multi_turn_long_context_145 turn=0 step=1 messages=3
+2026-12-05 03:37:05,018 INFO    harness.runner | request_finish task=multi_turn_long_context_145 turn=0 step=1 wall_ms=6117.3 prompt=3170 cached=3127 prefill_ms=66.415 decode_ms=6022.24 tool_calls=1
+2026-12-05 03:37:05,018 INFO    harness.runner | tool_start task=multi_turn_long_context_145 turn=0 step=1 name=get_stock_info valid=True
+2026-12-05 03:37:05,019 INFO    harness.runner | tool_finish task=multi_turn_long_context_145 turn=0 step=1 name=get_stock_info elapsed_ms=0.6 result_chars=7983
+2026-12-05 03:37:05,019 INFO    harness.runner | request_start task=multi_turn_long_context_145 turn=0 step=2 messages=5
+2026-12-05 03:37:30,012 INFO    harness.runner | request_finish task=multi_turn_long_context_145 turn=0 step=2 wall_ms=24992.5 prompt=11147 cached=3170 prefill_ms=5045.387 decode_ms=19909.927 tool_calls=0
+2026-12-05 03:37:30,013 INFO    harness.runner | turn_finish task=multi_turn_long_context_145 turn=0 passed=True reason=None wall_ms=43393.3
+2026-12-05 03:37:30,013 INFO    harness.runner | turn_start task=multi_turn_long_context_145 turn=2/5
+2026-12-05 03:37:30,013 INFO    harness.runner | request_start task=multi_turn_long_context_145 turn=1 step=0 messages=7
+2026-12-05 03:37:35,056 INFO    harness.runner | request_finish task=multi_turn_long_context_145 turn=1 step=0 wall_ms=5042.4 prompt=11355 cached=11147 prefill_ms=215.963 decode_ms=4786.481 tool_calls=1
+2026-12-05 03:37:35,056 INFO    harness.runner | tool_start task=multi_turn_long_context_145 turn=1 step=0 name=add_to_watchlist valid=True
+2026-12-05 03:37:35,056 INFO    harness.runner | tool_finish task=multi_turn_long_context_145 turn=1 step=0 name=add_to_watchlist elapsed_ms=0.0 result_chars=31
+2026-12-05 03:37:35,057 INFO    harness.runner | request_start task=multi_turn_long_context_145 turn=1 step=1 messages=9
+2026-12-05 03:37:43,156 INFO    harness.runner | request_finish task=multi_turn_long_context_145 turn=1 step=1 wall_ms=8098.9 prompt=11402 cached=11355 prefill_ms=78.051 decode_ms=7977.221 tool_calls=0
+2026-12-05 03:37:43,156 INFO    harness.runner | turn_finish task=multi_turn_long_context_145 turn=1 passed=True reason=None wall_ms=13143.2
+2026-12-05 03:37:43,157 INFO    harness.runner | turn_start task=multi_turn_long_context_145 turn=3/5
+2026-12-05 03:37:43,157 INFO    harness.runner | request_start task=multi_turn_long_context_145 turn=2 step=0 messages=11
+2026-12-05 03:37:56,121 INFO    harness.runner | request_finish task=multi_turn_long_context_145 turn=2 step=0 wall_ms=12964.1 prompt=11515 cached=11402 prefill_ms=133.233 decode_ms=12790.726 tool_calls=0
+2026-12-05 03:37:56,122 INFO    harness.runner | turn_finish task=multi_turn_long_context_145 turn=2 passed=False reason=empty_turn_model_response wall_ms=12965.3
+2026-12-05 03:37:56,122 INFO    harness.runner | turn_start task=multi_turn_long_context_145 turn=4/5
+2026-12-05 03:37:56,122 INFO    harness.runner | request_start task=multi_turn_long_context_145 turn=3 step=0 messages=13
+2026-12-05 03:38:11,028 INFO    harness.runner | request_finish task=multi_turn_long_context_145 turn=3 step=0 wall_ms=14905.5 prompt=11629 cached=11515 prefill_ms=135.735 decode_ms=14726.498 tool_calls=1
+2026-12-05 03:38:11,028 INFO    harness.runner | tool_start task=multi_turn_long_context_145 turn=3 step=0 name=send_message valid=True
+2026-12-05 03:38:11,029 INFO    harness.runner | tool_finish task=multi_turn_long_context_145 turn=3 step=0 name=send_message elapsed_ms=0.1 result_chars=107
+2026-12-05 03:38:11,029 INFO    harness.runner | request_start task=multi_turn_long_context_145 turn=3 step=1 messages=15
+2026-12-05 03:38:20,095 INFO    harness.runner | request_finish task=multi_turn_long_context_145 turn=3 step=1 wall_ms=9065.9 prompt=11725 cached=11629 prefill_ms=103.595 decode_ms=8918.29 tool_calls=0
+2026-12-05 03:38:20,098 INFO    harness.runner | turn_finish task=multi_turn_long_context_145 turn=3 passed=True reason=None wall_ms=23973.5
+2026-12-05 03:38:20,098 INFO    harness.runner | turn_start task=multi_turn_long_context_145 turn=5/5
+2026-12-05 03:38:20,098 INFO    harness.runner | request_start task=multi_turn_long_context_145 turn=4 step=0 messages=17
+2026-12-05 03:38:26,371 INFO    harness.runner | request_finish task=multi_turn_long_context_145 turn=4 step=0 wall_ms=6272.3 prompt=11798 cached=11725 prefill_ms=104.984 decode_ms=6120.769 tool_calls=1
+2026-12-05 03:38:26,371 INFO    harness.runner | tool_start task=multi_turn_long_context_145 turn=4 step=0 name=view_messages_sent valid=True
+2026-12-05 03:38:26,371 INFO    harness.runner | tool_finish task=multi_turn_long_context_145 turn=4 step=0 name=view_messages_sent elapsed_ms=0.1 result_chars=215
+2026-12-05 03:38:26,371 INFO    harness.runner | request_start task=multi_turn_long_context_145 turn=4 step=1 messages=19
+2026-12-05 03:38:50,800 INFO    harness.runner | request_finish task=multi_turn_long_context_145 turn=4 step=1 wall_ms=24427.5 prompt=11892 cached=11798 prefill_ms=120.739 decode_ms=24259.575 tool_calls=0
+2026-12-05 03:38:50,800 INFO    harness.runner | turn_finish task=multi_turn_long_context_145 turn=4 passed=True reason=None wall_ms=30702.2
+2026-12-05 03:38:50,801 INFO    harness.runner | session_finish task=multi_turn_long_context_145 success=False requests=10 wall_ms=124180.9
+    success=False turns_passed=4/5 calls_valid=5/5 wall=124s
+[03:38:50] 13/18 multi_turn_long_context_146
+2026-12-05 03:38:50,801 INFO    harness.runner | session_start task=multi_turn_long_context_146 turns=4 cache=True
+2026-12-05 03:38:50,804 INFO    harness.runner | turn_start task=multi_turn_long_context_146 turn=1/4
+2026-12-05 03:38:50,804 INFO    harness.runner | request_start task=multi_turn_long_context_146 turn=0 step=0 messages=1
+2026-12-05 03:38:55,948 INFO    harness.runner | request_finish task=multi_turn_long_context_146 turn=0 step=0 wall_ms=5143.4 prompt=3108 cached=3085 prefill_ms=39.843 decode_ms=3403.948 tool_calls=1
+2026-12-05 03:38:55,948 INFO    harness.runner | tool_start task=multi_turn_long_context_146 turn=0 step=0 name=get_watchlist valid=True
+2026-12-05 03:38:55,948 INFO    harness.runner | tool_finish task=multi_turn_long_context_146 turn=0 step=0 name=get_watchlist elapsed_ms=0.1 result_chars=3512
+2026-12-05 03:38:55,948 INFO    harness.runner | request_start task=multi_turn_long_context_146 turn=0 step=1 messages=3
+2026-12-05 03:41:36,027 INFO    harness.runner | request_finish task=multi_turn_long_context_146 turn=0 step=1 wall_ms=160077.8 prompt=5116 cached=3108 prefill_ms=1102.333 decode_ms=158941.235 tool_calls=0
+2026-12-05 03:41:36,029 INFO    harness.runner | turn_finish task=multi_turn_long_context_146 turn=0 passed=True reason=None wall_ms=165224.6
+2026-12-05 03:41:36,029 INFO    harness.runner | turn_start task=multi_turn_long_context_146 turn=2/4
+2026-12-05 03:41:36,029 INFO    harness.runner | request_start task=multi_turn_long_context_146 turn=1 step=0 messages=5
+2026-12-05 03:41:44,231 INFO    harness.runner | request_finish task=multi_turn_long_context_146 turn=1 step=0 wall_ms=8201.8 prompt=7099 cached=5116 prefill_ms=1225.565 decode_ms=6938.607 tool_calls=1
+2026-12-05 03:41:44,232 INFO    harness.runner | tool_start task=multi_turn_long_context_146 turn=1 step=0 name=remove_stock_from_watchlist valid=True
+2026-12-05 03:41:44,232 INFO    harness.runner | tool_finish task=multi_turn_long_context_146 turn=1 step=0 name=remove_stock_from_watchlist elapsed_ms=0.0 result_chars=61
+2026-12-05 03:41:44,232 INFO    harness.runner | request_start task=multi_turn_long_context_146 turn=1 step=1 messages=7
+2026-12-05 03:41:50,661 INFO    harness.runner | request_finish task=multi_turn_long_context_146 turn=1 step=1 wall_ms=6428.3 prompt=7149 cached=7099 prefill_ms=79.234 decode_ms=6312.606 tool_calls=0
+2026-12-05 03:41:50,661 INFO    harness.runner | turn_finish task=multi_turn_long_context_146 turn=1 passed=True reason=None wall_ms=14632.0
+2026-12-05 03:41:50,661 INFO    harness.runner | turn_start task=multi_turn_long_context_146 turn=3/4
+2026-12-05 03:41:50,661 INFO    harness.runner | request_start task=multi_turn_long_context_146 turn=2 step=0 messages=9
+2026-12-05 03:42:05,832 INFO    harness.runner | request_finish task=multi_turn_long_context_146 turn=2 step=0 wall_ms=15169.9 prompt=7219 cached=7149 prefill_ms=82.689 decode_ms=15050.191 tool_calls=1
+2026-12-05 03:42:05,832 INFO    harness.runner | tool_start task=multi_turn_long_context_146 turn=2 step=0 name=place_order valid=True
+2026-12-05 03:42:05,832 INFO    harness.runner | tool_finish task=multi_turn_long_context_146 turn=2 step=0 name=place_order elapsed_ms=0.0 result_chars=91
+2026-12-05 03:42:05,832 INFO    harness.runner | request_start task=multi_turn_long_context_146 turn=2 step=1 messages=11
+2026-12-05 03:42:16,425 INFO    harness.runner | request_finish task=multi_turn_long_context_146 turn=2 step=1 wall_ms=10592.4 prompt=7317 cached=7219 prefill_ms=112.84 decode_ms=10440.263 tool_calls=0
+2026-12-05 03:42:16,426 INFO    harness.runner | turn_finish task=multi_turn_long_context_146 turn=2 passed=False reason=instance_state_mismatch wall_ms=25765.0
+2026-12-05 03:42:16,426 INFO    harness.runner | turn_start task=multi_turn_long_context_146 turn=4/4
+2026-12-05 03:42:16,426 INFO    harness.runner | request_start task=multi_turn_long_context_146 turn=3 step=0 messages=13
+2026-12-05 03:42:25,484 INFO    harness.runner | request_finish task=multi_turn_long_context_146 turn=3 step=0 wall_ms=9056.7 prompt=7452 cached=7317 prefill_ms=123.732 decode_ms=8890.459 tool_calls=1
+2026-12-05 03:42:25,484 INFO    harness.runner | tool_start task=multi_turn_long_context_146 turn=3 step=0 name=get_order_details valid=True
+2026-12-05 03:42:25,484 INFO    harness.runner | tool_finish task=multi_turn_long_context_146 turn=3 step=0 name=get_order_details elapsed_ms=0.2 result_chars=7345
+2026-12-05 03:42:25,484 INFO    harness.runner | request_start task=multi_turn_long_context_146 turn=3 step=1 messages=15
+2026-12-05 03:42:53,774 INFO    harness.runner | request_finish task=multi_turn_long_context_146 turn=3 step=1 wall_ms=28288.7 prompt=9065 cached=7452 prefill_ms=1161.418 decode_ms=27075.286 tool_calls=0
+2026-12-05 03:42:53,774 INFO    harness.runner | turn_finish task=multi_turn_long_context_146 turn=3 passed=False reason=instance_state_mismatch wall_ms=37347.8
+2026-12-05 03:42:53,775 INFO    harness.runner | session_finish task=multi_turn_long_context_146 success=False requests=8 wall_ms=242970.6
+    success=False turns_passed=2/4 calls_valid=4/4 wall=243s
+[03:42:53] 14/18 a1_long_context_1
+2026-12-05 03:42:53,777 INFO    harness.runner | session_start task=a1_long_context_1 turns=4 cache=True
+2026-12-05 03:42:53,779 INFO    harness.runner | turn_start task=a1_long_context_1 turn=1/4
+2026-12-05 03:42:53,779 INFO    harness.runner | request_start task=a1_long_context_1 turn=0 step=0 messages=1
+2026-12-05 03:43:06,240 INFO    harness.runner | request_finish task=a1_long_context_1 turn=0 step=0 wall_ms=12459.9 prompt=3117 cached=3085 prefill_ms=54.326 decode_ms=10916.419 tool_calls=1
+2026-12-05 03:43:06,240 INFO    harness.runner | tool_start task=a1_long_context_1 turn=0 step=0 name=get_order_details valid=True
+2026-12-05 03:43:06,240 INFO    harness.runner | tool_finish task=a1_long_context_1 turn=0 step=0 name=get_order_details elapsed_ms=0.2 result_chars=7351
+2026-12-05 03:43:06,240 INFO    harness.runner | request_start task=a1_long_context_1 turn=0 step=1 messages=3
+2026-12-05 03:43:38,366 INFO    harness.runner | request_finish task=a1_long_context_1 turn=0 step=1 wall_ms=32124.6 prompt=4731 cached=3117 prefill_ms=884.657 decode_ms=31200.888 tool_calls=0
+2026-12-05 03:43:38,366 INFO    harness.runner | turn_finish task=a1_long_context_1 turn=0 passed=True reason=None wall_ms=44586.8
+2026-12-05 03:43:38,366 INFO    harness.runner | turn_start task=a1_long_context_1 turn=2/4
+2026-12-05 03:43:38,366 INFO    harness.runner | request_start task=a1_long_context_1 turn=1 step=0 messages=5
+2026-12-05 03:43:49,964 INFO    harness.runner | request_finish task=a1_long_context_1 turn=1 step=0 wall_ms=11597.4 prompt=5183 cached=4731 prefill_ms=279.17 decode_ms=11278.219 tool_calls=1
+2026-12-05 03:43:49,964 INFO    harness.runner | tool_start task=a1_long_context_1 turn=1 step=0 name=get_transaction_history valid=True
+2026-12-05 03:43:49,971 INFO    harness.runner | tool_finish task=a1_long_context_1 turn=1 step=0 name=get_transaction_history elapsed_ms=6.9 result_chars=8584
+2026-12-05 03:43:49,972 INFO    harness.runner | request_start task=a1_long_context_1 turn=1 step=1 messages=7
+2026-12-05 03:46:51,307 INFO    harness.runner | request_finish task=a1_long_context_1 turn=1 step=1 wall_ms=181334.3 prompt=10222 cached=5183 prefill_ms=3334.528 decode_ms=177945.072 tool_calls=0
+2026-12-05 03:46:51,307 INFO    harness.runner | turn_finish task=a1_long_context_1 turn=1 passed=True reason=None wall_ms=192940.9
+2026-12-05 03:46:51,307 INFO    harness.runner | turn_start task=a1_long_context_1 turn=3/4
+2026-12-05 03:46:51,307 INFO    harness.runner | request_start task=a1_long_context_1 turn=2 step=0 messages=9
+2026-12-05 03:47:08,258 INFO    harness.runner | request_finish task=a1_long_context_1 turn=2 step=0 wall_ms=16949.7 prompt=10250 cached=10222 prefill_ms=62.055 decode_ms=16838.283 tool_calls=0
+2026-12-05 03:47:08,258 INFO    harness.runner | turn_finish task=a1_long_context_1 turn=2 passed=False reason=empty_turn_model_response wall_ms=16950.9
+2026-12-05 03:47:08,258 INFO    harness.runner | turn_start task=a1_long_context_1 turn=4/4
+2026-12-05 03:47:08,259 INFO    harness.runner | request_start task=a1_long_context_1 turn=3 step=0 messages=11
+2026-12-05 03:47:30,400 INFO    harness.runner | request_finish task=a1_long_context_1 turn=3 step=0 wall_ms=22140.8 prompt=10409 cached=10250 prefill_ms=141.184 decode_ms=21945.222 tool_calls=2
+2026-12-05 03:47:30,400 INFO    harness.runner | tool_start task=a1_long_context_1 turn=3 step=0 name=cancel_order valid=True
+2026-12-05 03:47:30,400 INFO    harness.runner | tool_finish task=a1_long_context_1 turn=3 step=0 name=cancel_order elapsed_ms=0.0 result_chars=42
+2026-12-05 03:47:30,400 INFO    harness.runner | tool_start task=a1_long_context_1 turn=3 step=0 name=place_order valid=True
+2026-12-05 03:47:30,401 INFO    harness.runner | tool_finish task=a1_long_context_1 turn=3 step=0 name=place_order elapsed_ms=0.0 result_chars=92
+2026-12-05 03:47:30,401 INFO    harness.runner | request_start task=a1_long_context_1 turn=3 step=1 messages=14
+2026-12-05 03:47:39,137 INFO    harness.runner | request_finish task=a1_long_context_1 turn=3 step=1 wall_ms=8735.2 prompt=10553 cached=10409 prefill_ms=66.81 decode_ms=8614.501 tool_calls=0
+2026-12-05 03:47:39,137 INFO    harness.runner | turn_finish task=a1_long_context_1 turn=3 passed=True reason=None wall_ms=30878.5
+2026-12-05 03:47:39,138 INFO    harness.runner | session_finish task=a1_long_context_1 success=False requests=7 wall_ms=285358.0
+    success=False turns_passed=3/4 calls_valid=4/4 wall=285s
+[03:47:39] 15/18 a1_long_context_2
+2026-12-05 03:47:39,138 INFO    harness.runner | session_start task=a1_long_context_2 turns=4 cache=True
+2026-12-05 03:47:39,140 INFO    harness.runner | turn_start task=a1_long_context_2 turn=1/4
+2026-12-05 03:47:39,141 INFO    harness.runner | request_start task=a1_long_context_2 turn=0 step=0 messages=1
+2026-12-05 03:47:46,951 INFO    harness.runner | request_finish task=a1_long_context_2 turn=0 step=0 wall_ms=7809.8 prompt=3106 cached=3085 prefill_ms=45.949 decode_ms=6497.467 tool_calls=1
+2026-12-05 03:47:46,954 INFO    harness.runner | tool_start task=a1_long_context_2 turn=0 step=0 name=get_available_stocks valid=True
+2026-12-05 03:47:46,954 INFO    harness.runner | tool_finish task=a1_long_context_2 turn=0 step=0 name=get_available_stocks elapsed_ms=0.2 result_chars=7051
+2026-12-05 03:47:46,954 INFO    harness.runner | request_start task=a1_long_context_2 turn=0 step=1 messages=3
+2026-12-05 03:50:32,165 INFO    harness.runner | request_finish task=a1_long_context_2 turn=0 step=1 wall_ms=165209.5 prompt=7122 cached=3106 prefill_ms=2279.381 decode_ms=162869.29 tool_calls=0
+2026-12-05 03:50:32,169 INFO    harness.runner | turn_finish task=a1_long_context_2 turn=0 passed=True reason=None wall_ms=173028.4
+2026-12-05 03:50:32,169 INFO    harness.runner | turn_start task=a1_long_context_2 turn=2/4
+2026-12-05 03:50:32,169 INFO    harness.runner | request_start task=a1_long_context_2 turn=1 step=0 messages=5
+2026-12-05 03:50:37,172 INFO    harness.runner | request_finish task=a1_long_context_2 turn=1 step=0 wall_ms=5002.5 prompt=7142 cached=7122 prefill_ms=40.652 decode_ms=4806.891 tool_calls=1
+2026-12-05 03:50:37,172 INFO    harness.runner | tool_start task=a1_long_context_2 turn=1 step=0 name=get_stock_info valid=True
+2026-12-05 03:50:37,173 INFO    harness.runner | tool_finish task=a1_long_context_2 turn=1 step=0 name=get_stock_info elapsed_ms=0.6 result_chars=7983
+2026-12-05 03:50:37,173 INFO    harness.runner | request_start task=a1_long_context_2 turn=1 step=1 messages=7
+2026-12-05 03:51:38,847 INFO    harness.runner | request_finish task=a1_long_context_2 turn=1 step=1 wall_ms=61673.1 prompt=15120 cached=7142 prefill_ms=6248.862 decode_ms=55377.585 tool_calls=0
+2026-12-05 03:51:38,848 INFO    harness.runner | turn_finish task=a1_long_context_2 turn=1 passed=True reason=None wall_ms=66678.9
+2026-12-05 03:51:38,848 INFO    harness.runner | turn_start task=a1_long_context_2 turn=3/4
+2026-12-05 03:51:38,848 INFO    harness.runner | request_start task=a1_long_context_2 turn=2 step=0 messages=9
+2026-12-05 03:51:47,131 INFO    harness.runner | request_finish task=a1_long_context_2 turn=2 step=0 wall_ms=8281.9 prompt=15919 cached=15120 prefill_ms=769.766 decode_ms=7464.953 tool_calls=1
+2026-12-05 03:51:47,131 INFO    harness.runner | tool_start task=a1_long_context_2 turn=2 step=0 name=get_stock_info valid=True
+2026-12-05 03:51:47,132 INFO    harness.runner | tool_finish task=a1_long_context_2 turn=2 step=0 name=get_stock_info elapsed_ms=0.6 result_chars=7983
+2026-12-05 03:51:47,132 INFO    harness.runner | request_start task=a1_long_context_2 turn=2 step=1 messages=11
+2026-12-05 03:51:47,177 ERROR   harness.llm_client | http_error status=400 elapsed_s=0.0
+2026-12-05 03:51:47,178 ERROR   harness.runner | request_error task=a1_long_context_2 turn=2 step=1 type=ServerError
+2026-12-05 03:51:47,178 INFO    harness.runner | turn_finish task=a1_long_context_2 turn=2 passed=False reason=aborted wall_ms=8330.1
+2026-12-05 03:51:47,179 INFO    harness.runner | session_finish task=a1_long_context_2 success=False requests=5 wall_ms=248038.2
+    success=False turns_passed=2/3 calls_valid=3/3 wall=248s
+[03:51:47] 16/18 a1_long_context_3
+2026-12-05 03:51:47,180 INFO    harness.runner | session_start task=a1_long_context_3 turns=5 cache=True
+2026-12-05 03:51:47,183 INFO    harness.runner | turn_start task=a1_long_context_3 turn=1/5
+2026-12-05 03:51:47,183 INFO    harness.runner | request_start task=a1_long_context_3 turn=0 step=0 messages=1
+2026-12-05 03:51:55,762 INFO    harness.runner | request_finish task=a1_long_context_3 turn=0 step=0 wall_ms=8579.2 prompt=3103 cached=3085 prefill_ms=37.554 decode_ms=6304.919 tool_calls=1
+2026-12-05 03:51:55,763 INFO    harness.runner | tool_start task=a1_long_context_3 turn=0 step=0 name=get_watchlist valid=True
+2026-12-05 03:51:55,763 INFO    harness.runner | tool_finish task=a1_long_context_3 turn=0 step=0 name=get_watchlist elapsed_ms=0.1 result_chars=3504
+2026-12-05 03:51:55,763 INFO    harness.runner | request_start task=a1_long_context_3 turn=0 step=1 messages=3
+2026-12-05 03:53:17,878 INFO    harness.runner | request_finish task=a1_long_context_3 turn=0 step=1 wall_ms=82114.9 prompt=5107 cached=3103 prefill_ms=1105.367 decode_ms=80976.675 tool_calls=0
+2026-12-05 03:53:17,879 INFO    harness.runner | turn_finish task=a1_long_context_3 turn=0 passed=True reason=None wall_ms=90696.3
+2026-12-05 03:53:17,879 INFO    harness.runner | turn_start task=a1_long_context_3 turn=2/5
+2026-12-05 03:53:17,879 INFO    harness.runner | request_start task=a1_long_context_3 turn=1 step=0 messages=5
+2026-12-05 03:53:23,768 INFO    harness.runner | request_finish task=a1_long_context_3 turn=1 step=0 wall_ms=5888.5 prompt=7145 cached=5107 prefill_ms=1271.673 decode_ms=4571.01 tool_calls=1
+2026-12-05 03:53:23,768 INFO    harness.runner | tool_start task=a1_long_context_3 turn=1 step=0 name=get_stock_info valid=True
+2026-12-05 03:53:23,769 INFO    harness.runner | tool_finish task=a1_long_context_3 turn=1 step=0 name=get_stock_info elapsed_ms=0.6 result_chars=7983
+2026-12-05 03:53:23,769 INFO    harness.runner | request_start task=a1_long_context_3 turn=1 step=1 messages=7
+2026-12-05 03:53:46,833 INFO    harness.runner | request_finish task=a1_long_context_3 turn=1 step=1 wall_ms=23063.1 prompt=15122 cached=7145 prefill_ms=6312.547 decode_ms=16710.838 tool_calls=0
+2026-12-05 03:53:46,834 INFO    harness.runner | turn_finish task=a1_long_context_3 turn=1 passed=True reason=None wall_ms=28954.8
+2026-12-05 03:53:46,834 INFO    harness.runner | turn_start task=a1_long_context_3 turn=3/5
+2026-12-05 03:53:46,834 INFO    harness.runner | request_start task=a1_long_context_3 turn=2 step=0 messages=9
+2026-12-05 03:53:55,150 INFO    harness.runner | request_finish task=a1_long_context_3 turn=2 step=0 wall_ms=8315.2 prompt=15263 cached=15122 prefill_ms=164.297 decode_ms=8108.367 tool_calls=2
+2026-12-05 03:53:55,150 INFO    harness.runner | tool_start task=a1_long_context_3 turn=2 step=0 name=remove_stock_from_watchlist valid=True
+2026-12-05 03:53:55,150 INFO    harness.runner | tool_finish task=a1_long_context_3 turn=2 step=0 name=remove_stock_from_watchlist elapsed_ms=0.0 result_chars=61
+2026-12-05 03:53:55,151 INFO    harness.runner | tool_start task=a1_long_context_3 turn=2 step=0 name=get_stock_info valid=True
+2026-12-05 03:53:55,151 INFO    harness.runner | tool_finish task=a1_long_context_3 turn=2 step=0 name=get_stock_info elapsed_ms=0.7 result_chars=7984
+2026-12-05 03:53:55,151 INFO    harness.runner | request_start task=a1_long_context_3 turn=2 step=1 messages=12
+2026-12-05 03:53:55,199 ERROR   harness.llm_client | http_error status=400 elapsed_s=0.0
+2026-12-05 03:53:55,199 ERROR   harness.runner | request_error task=a1_long_context_3 turn=2 step=1 type=ServerError
+2026-12-05 03:53:55,200 INFO    harness.runner | turn_finish task=a1_long_context_3 turn=2 passed=False reason=aborted wall_ms=8365.7
+2026-12-05 03:53:55,201 INFO    harness.runner | session_finish task=a1_long_context_3 success=False requests=5 wall_ms=128017.7
+    success=False turns_passed=2/3 calls_valid=4/4 wall=128s
+[03:53:55] 17/18 a1_long_context_4
+2026-12-05 03:53:55,201 INFO    harness.runner | session_start task=a1_long_context_4 turns=5 cache=True
+2026-12-05 03:53:55,204 INFO    harness.runner | turn_start task=a1_long_context_4 turn=1/5
+2026-12-05 03:53:55,204 INFO    harness.runner | request_start task=a1_long_context_4 turn=0 step=0 messages=1
+2026-12-05 03:54:06,566 INFO    harness.runner | request_finish task=a1_long_context_4 turn=0 step=0 wall_ms=11362.2 prompt=3154 cached=3085 prefill_ms=88.018 decode_ms=9207.213 tool_calls=1
+2026-12-05 03:54:06,566 INFO    harness.runner | tool_start task=a1_long_context_4 turn=0 step=0 name=get_available_stocks valid=True
+2026-12-05 03:54:06,567 INFO    harness.runner | tool_finish task=a1_long_context_4 turn=0 step=0 name=get_available_stocks elapsed_ms=0.2 result_chars=7051
+2026-12-05 03:54:06,567 INFO    harness.runner | request_start task=a1_long_context_4 turn=0 step=1 messages=3
+2026-12-05 03:56:38,448 INFO    harness.runner | request_finish task=a1_long_context_4 turn=0 step=1 wall_ms=151880.9 prompt=7170 cached=3154 prefill_ms=2408.51 decode_ms=149436.817 tool_calls=0
+2026-12-05 03:56:38,449 INFO    harness.runner | turn_finish task=a1_long_context_4 turn=0 passed=True reason=None wall_ms=163245.4
+2026-12-05 03:56:38,449 INFO    harness.runner | turn_start task=a1_long_context_4 turn=2/5
+2026-12-05 03:56:38,449 INFO    harness.runner | request_start task=a1_long_context_4 turn=1 step=0 messages=5
+2026-12-05 03:56:42,489 INFO    harness.runner | request_finish task=a1_long_context_4 turn=1 step=0 wall_ms=4038.9 prompt=10934 cached=7170 prefill_ms=1559.754 decode_ms=2447.089 tool_calls=1
+2026-12-05 03:56:42,489 INFO    harness.runner | tool_start task=a1_long_context_4 turn=1 step=0 name=get_available_stocks valid=True
+2026-12-05 03:56:42,489 INFO    harness.runner | tool_finish task=a1_long_context_4 turn=1 step=0 name=get_available_stocks elapsed_ms=0.3 result_chars=7056
+2026-12-05 03:56:42,490 INFO    harness.runner | request_start task=a1_long_context_4 turn=1 step=1 messages=7
+2026-12-05 03:57:18,209 INFO    harness.runner | request_finish task=a1_long_context_4 turn=1 step=1 wall_ms=35718.3 prompt=14961 cached=10934 prefill_ms=1961.639 decode_ms=33716.351 tool_calls=0
+2026-12-05 03:57:18,210 INFO    harness.runner | turn_finish task=a1_long_context_4 turn=1 passed=True reason=None wall_ms=39760.2
+2026-12-05 03:57:18,210 INFO    harness.runner | turn_start task=a1_long_context_4 turn=3/5
+2026-12-05 03:57:18,210 INFO    harness.runner | request_start task=a1_long_context_4 turn=2 step=0 messages=9
+2026-12-05 03:57:24,024 INFO    harness.runner | request_finish task=a1_long_context_4 turn=2 step=0 wall_ms=5813.4 prompt=16187 cached=14961 prefill_ms=950.361 decode_ms=4815.135 tool_calls=0
+2026-12-05 03:57:24,025 INFO    harness.runner | turn_finish task=a1_long_context_4 turn=2 passed=False reason=empty_turn_model_response wall_ms=5815.2
+2026-12-05 03:57:24,025 INFO    harness.runner | turn_start task=a1_long_context_4 turn=4/5
+2026-12-05 03:57:24,025 INFO    harness.runner | request_start task=a1_long_context_4 turn=3 step=0 messages=11
+2026-12-05 03:57:28,317 INFO    harness.runner | request_finish task=a1_long_context_4 turn=3 step=0 wall_ms=4290.9 prompt=16211 cached=16187 prefill_ms=34.844 decode_ms=4207.345 tool_calls=0
+2026-12-05 03:57:28,317 INFO    harness.runner | turn_finish task=a1_long_context_4 turn=3 passed=False reason=empty_turn_model_response wall_ms=4292.2
+2026-12-05 03:57:28,317 INFO    harness.runner | turn_start task=a1_long_context_4 turn=5/5
+2026-12-05 03:57:28,318 INFO    harness.runner | request_start task=a1_long_context_4 turn=4 step=0 messages=13
+2026-12-05 03:57:31,877 INFO    harness.runner | request_finish task=a1_long_context_4 turn=4 step=0 wall_ms=3559.1 prompt=16241 cached=16211 prefill_ms=37.818 decode_ms=3471.262 tool_calls=0
+2026-12-05 03:57:31,878 INFO    harness.runner | turn_finish task=a1_long_context_4 turn=4 passed=False reason=empty_turn_model_response wall_ms=3560.3
+2026-12-05 03:57:31,879 INFO    harness.runner | session_finish task=a1_long_context_4 success=False requests=7 wall_ms=216674.4
+    success=False turns_passed=2/5 calls_valid=2/2 wall=217s
+[03:57:31] 18/18 a1_long_context_6
+2026-12-05 03:57:31,879 INFO    harness.runner | session_start task=a1_long_context_6 turns=4 cache=True
+2026-12-05 03:57:31,881 INFO    harness.runner | turn_start task=a1_long_context_6 turn=1/4
+2026-12-05 03:57:31,881 INFO    harness.runner | request_start task=a1_long_context_6 turn=0 step=0 messages=1
+2026-12-05 03:57:36,477 INFO    harness.runner | request_finish task=a1_long_context_6 turn=0 step=0 wall_ms=4595.0 prompt=3124 cached=3085 prefill_ms=34.754 decode_ms=2421.959 tool_calls=1
+2026-12-05 03:57:36,477 INFO    harness.runner | tool_start task=a1_long_context_6 turn=0 step=0 name=get_account_info valid=True
+2026-12-05 03:57:36,477 INFO    harness.runner | tool_finish task=a1_long_context_6 turn=0 step=0 name=get_account_info elapsed_ms=0.0 result_chars=74
+2026-12-05 03:57:36,477 INFO    harness.runner | request_start task=a1_long_context_6 turn=0 step=1 messages=3
+2026-12-05 03:57:40,898 INFO    harness.runner | request_finish task=a1_long_context_6 turn=0 step=1 wall_ms=4420.1 prompt=3197 cached=3124 prefill_ms=43.458 decode_ms=4348.749 tool_calls=0
+2026-12-05 03:57:40,898 INFO    harness.runner | turn_finish task=a1_long_context_6 turn=0 passed=True reason=None wall_ms=9016.9
+2026-12-05 03:57:40,898 INFO    harness.runner | turn_start task=a1_long_context_6 turn=2/4
+2026-12-05 03:57:40,899 INFO    harness.runner | request_start task=a1_long_context_6 turn=1 step=0 messages=5
+2026-12-05 03:57:45,861 INFO    harness.runner | request_finish task=a1_long_context_6 turn=1 step=0 wall_ms=4961.9 prompt=3285 cached=3197 prefill_ms=48.345 decode_ms=4884.448 tool_calls=1
+2026-12-05 03:57:45,861 INFO    harness.runner | tool_start task=a1_long_context_6 turn=1 step=0 name=get_transaction_history valid=True
+2026-12-05 03:57:45,862 INFO    harness.runner | tool_finish task=a1_long_context_6 turn=1 step=0 name=get_transaction_history elapsed_ms=0.3 result_chars=8584
+2026-12-05 03:57:45,862 INFO    harness.runner | request_start task=a1_long_context_6 turn=1 step=1 messages=7
+2026-12-05 03:59:13,223 INFO    harness.runner | request_finish task=a1_long_context_6 turn=1 step=1 wall_ms=87360.2 prompt=8324 cached=3285 prefill_ms=2239.253 decode_ms=85083.763 tool_calls=0
+2026-12-05 03:59:13,223 INFO    harness.runner | turn_finish task=a1_long_context_6 turn=1 passed=True reason=None wall_ms=92324.8
+2026-12-05 03:59:13,223 INFO    harness.runner | turn_start task=a1_long_context_6 turn=3/4
+2026-12-05 03:59:13,224 INFO    harness.runner | request_start task=a1_long_context_6 turn=2 step=0 messages=9
+2026-12-05 03:59:17,109 INFO    harness.runner | request_finish task=a1_long_context_6 turn=2 step=0 wall_ms=3884.6 prompt=8349 cached=8324 prefill_ms=33.328 decode_ms=3812.64 tool_calls=1
+2026-12-05 03:59:17,109 INFO    harness.runner | tool_start task=a1_long_context_6 turn=2 step=0 name=get_order_details valid=True
+2026-12-05 03:59:17,109 INFO    harness.runner | tool_finish task=a1_long_context_6 turn=2 step=0 name=get_order_details elapsed_ms=0.2 result_chars=7349
+2026-12-05 03:59:17,109 INFO    harness.runner | request_start task=a1_long_context_6 turn=2 step=1 messages=11
+2026-12-05 03:59:31,260 INFO    harness.runner | request_finish task=a1_long_context_6 turn=2 step=1 wall_ms=14150.1 prompt=9961 cached=8349 prefill_ms=862.042 decode_ms=13238.27 tool_calls=0
+2026-12-05 03:59:31,261 INFO    harness.runner | turn_finish task=a1_long_context_6 turn=2 passed=True reason=None wall_ms=18037.1
+2026-12-05 03:59:31,261 INFO    harness.runner | turn_start task=a1_long_context_6 turn=4/4
+2026-12-05 03:59:31,261 INFO    harness.runner | request_start task=a1_long_context_6 turn=3 step=0 messages=13
+2026-12-05 03:59:37,958 INFO    harness.runner | request_finish task=a1_long_context_6 turn=3 step=0 wall_ms=6696.3 prompt=10208 cached=9961 prefill_ms=147.327 decode_ms=6498.858 tool_calls=1
+2026-12-05 03:59:37,958 INFO    harness.runner | tool_start task=a1_long_context_6 turn=3 step=0 name=fund_account valid=True
+2026-12-05 03:59:37,958 INFO    harness.runner | tool_finish task=a1_long_context_6 turn=3 step=0 name=fund_account elapsed_ms=0.1 result_chars=64
+2026-12-05 03:59:37,958 INFO    harness.runner | request_start task=a1_long_context_6 turn=3 step=1 messages=15
+2026-12-05 03:59:43,060 INFO    harness.runner | request_finish task=a1_long_context_6 turn=3 step=1 wall_ms=5101.1 prompt=10265 cached=10208 prefill_ms=47.882 decode_ms=5000.627 tool_calls=0
+2026-12-05 03:59:43,061 INFO    harness.runner | turn_finish task=a1_long_context_6 turn=3 passed=True reason=None wall_ms=11799.6
+2026-12-05 03:59:43,061 INFO    harness.runner | session_finish task=a1_long_context_6 success=True requests=8 wall_ms=131179.6
+    success=True turns_passed=4/4 calls_valid=4/4 wall=131s
+2026-12-05 03:59:43,062 INFO    harness.pi_monitor | monitor_stop samples=3285
+2026-12-05 03:59:43,108 INFO    harness.official_score | score_finish task=multi_turn_long_context_100 official=True turns_passed=2/2 calls_matched=2/2 wrong_args=0 missed=0 extra=1 harness=True agree=True
+2026-12-05 03:59:43,115 INFO    harness.official_score | score_finish task=multi_turn_long_context_104 official=False turns_passed=1/2 calls_matched=2/3 wrong_args=0 missed=1 extra=1 harness=False agree=True
+2026-12-05 03:59:43,121 INFO    harness.official_score | score_finish task=multi_turn_long_context_107 official=False turns_passed=3/3 calls_matched=3/3 wrong_args=0 missed=0 extra=1 harness=False agree=False
+2026-12-05 03:59:43,126 INFO    harness.official_score | score_finish task=multi_turn_long_context_116 official=False turns_passed=4/4 calls_matched=4/4 wrong_args=0 missed=0 extra=0 harness=False agree=False
+2026-12-05 03:59:43,133 INFO    harness.official_score | score_finish task=multi_turn_long_context_118 official=False turns_passed=2/5 calls_matched=2/6 wrong_args=1 missed=3 extra=0 harness=False agree=True
+2026-12-05 03:59:43,140 INFO    harness.official_score | score_finish task=multi_turn_long_context_120 official=False turns_passed=0/3 calls_matched=2/4 wrong_args=1 missed=1 extra=2 harness=False agree=True
+2026-12-05 03:59:43,147 INFO    harness.official_score | score_finish task=multi_turn_long_context_127 official=False turns_passed=2/4 calls_matched=2/5 wrong_args=1 missed=2 extra=0 harness=False agree=True
+2026-12-05 03:59:43,153 INFO    harness.official_score | score_finish task=multi_turn_long_context_131 official=False turns_passed=3/3 calls_matched=3/3 wrong_args=0 missed=0 extra=0 harness=False agree=False
+2026-12-05 03:59:43,160 INFO    harness.official_score | score_finish task=multi_turn_long_context_132 official=False turns_passed=1/2 calls_matched=2/3 wrong_args=0 missed=1 extra=0 harness=False agree=True
+2026-12-05 03:59:43,174 INFO    harness.official_score | score_finish task=multi_turn_long_context_138 official=True turns_passed=5/5 calls_matched=5/5 wrong_args=0 missed=0 extra=6 harness=True agree=True
+2026-12-05 03:59:43,180 INFO    harness.official_score | score_finish task=multi_turn_long_context_143 official=False turns_passed=1/4 calls_matched=0/6 wrong_args=1 missed=5 extra=0 harness=False agree=True
+2026-12-05 03:59:43,190 INFO    harness.official_score | score_finish task=multi_turn_long_context_145 official=False turns_passed=4/5 calls_matched=4/5 wrong_args=0 missed=1 extra=1 harness=False agree=True
+2026-12-05 03:59:43,197 INFO    harness.official_score | score_finish task=multi_turn_long_context_146 official=False turns_passed=2/4 calls_matched=3/5 wrong_args=1 missed=1 extra=0 harness=False agree=True
+2026-12-05 03:59:43,204 INFO    harness.official_score | score_finish task=a1_long_context_1 official=False turns_passed=3/4 calls_matched=4/5 wrong_args=0 missed=1 extra=0 harness=False agree=True
+2026-12-05 03:59:43,210 INFO    harness.official_score | score_finish task=a1_long_context_2 official=False turns_passed=3/3 calls_matched=3/3 wrong_args=0 missed=0 extra=0 harness=False agree=False
+2026-12-05 03:59:43,217 INFO    harness.official_score | score_finish task=a1_long_context_3 official=False turns_passed=3/3 calls_matched=4/4 wrong_args=0 missed=0 extra=0 harness=False agree=False
+2026-12-05 03:59:43,227 INFO    harness.official_score | score_finish task=a1_long_context_4 official=False turns_passed=2/5 calls_matched=2/7 wrong_args=0 missed=5 extra=0 harness=False agree=True
+2026-12-05 03:59:43,234 INFO    harness.official_score | score_finish task=a1_long_context_6 official=True turns_passed=4/4 calls_matched=4/4 wrong_args=0 missed=0 extra=0 harness=True agree=True
+2026-12-05 03:59:43,236 INFO    harness.official_score | bfcl_scores sessions=18 session_success=0.1667 per_turn_accuracy=0.6923 calls_matched=51/77 wrong_args=5 missed=21 extra=12 call_recall=0.6623 call_precision=0.75 disagreements=5
+BFCL: session_success=0.1667 per_turn_accuracy=0.6923 calls matched=51/77 wrong_args=5 missed=21 extra=12 -> /kaggle/working/quant_out/results/quant/harness/q8_0_seed0/bfcl_scores.json
