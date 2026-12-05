@@ -406,7 +406,11 @@ class Server:
         else:
             self.command = [ctx.tool("llama-server"), "-m", model, "-c", str(ctx_tokens), "-ngl", "99", "--jinja",
                             "-np", "1", "--host", "127.0.0.1", "--port", str(lane.port), "-fa", "on",
-                            "-ctk", cache_type_k, "-ctv", cache_type_v, "-t", "2"]
+                            "-ctk", cache_type_k, "-ctv", cache_type_v, "-t", "2",
+                            # host-RAM prompt cache defaults to 8 GiB per server; 4 servers on a 31 GiB
+                            # Kaggle VM ran out of memory and the kernel killed them (exit -9). The slot's
+                            # own KV cache still serves prefix reuse, so outputs do not change.
+                            "--cache-ram", "2048"]
         self.process = None
 
     def __enter__(self) -> "Server":
