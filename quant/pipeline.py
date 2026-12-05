@@ -359,6 +359,7 @@ class Context:
 
     def kld(self, model: Path, set_name: str, lane: Lane, tag: str, cache_type_k: str = "f16",
             cache_type_v: str = "f16") -> dict:
+        self.ensure_build(lane)
         base = self.ensure_kld_base(set_name, lane)
         log_path = self.logs / "kld" / f"{tag}_{set_name}.log"
         if log_path.exists():
@@ -409,6 +410,8 @@ class Server:
         self.process = None
 
     def __enter__(self) -> "Server":
+        # a resumed run copies GGUF files but not the binaries, so a job can reach this point first
+        self.ctx.ensure_build(self.lane)
         self.log_path.parent.mkdir(parents = True, exist_ok = True)
         handle = open(self.log_path, "w", encoding = "utf-8")
         handle.write("$ " + " ".join(str(part) for part in self.command) + "\n")
