@@ -1,0 +1,14 @@
+
+$ /tmp/quant_work/llama.cpp/build-cuda/bin/llama-perplexity -m /tmp/quant_work/models/qwen3-1.7b-f16.gguf -f /kaggle/working/quant_out/artifacts/eval_wiki.txt -c 512 -b 512 --chunks 32 -ngl 99 -fa on -ctk f16 -ctv f16 --kl-divergence-base /tmp/quant_work/kld_base/wiki_eval.partial.kld
+0.01.163.389 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.15.301.381 I cmn          init: llama threadpool init, n_threads = 2
+0.15.404.109 I 
+0.15.404.259 I system_info: n_threads = 2 (n_threads_batch = 2) / 4 | CUDA : ARCHS = 750 | NO_VMM = 1 | USE_GRAPHS = 1 | FA_QUANTS = f16-f16,q8_0-q8_0,q8_0-q4_0,f16-q4_0,q4_0-q4_0 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | AVX512 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+0.15.405.125 I perplexity: saving all logits to /tmp/quant_work/kld_base/wiki_eval.partial.kld
+0.15.405.139 I perplexity: tokenizing the input ..
+0.16.804.801 I perplexity: tokenization took 1399.65 ms
+0.16.805.140 I perplexity: calculating perplexity over 32 chunks, n_ctx=512, batch_size=512, n_seq=1
+0.17.313.290 I perplexity: 0.36 seconds per pass - ETA 0.18 minutes
+[1]11.9161,[2]15.4881,[3]14.8942,[4]15.3833,[5]15.4579,[6]15.6638,[7]16.4167,[8]16.9665,[9]17.8903,[10]18.3671,[11]18.5309,[12]18.6908,[13]19.3417,[14]18.8436,[15]18.7240,[16]18.9370,[17]17.7609,[18]18.0709,[19]17.8091,[20]17.9529,[21]17.6719,[22]17.7284,[23]17.0183,[24]16.1485,[25]15.7066,[26]15.3003,[27]14.8565,[28]14.7208,[29]14.7769,[30]14.7399,[31]14.5275,[32]14.5776,
+0.32.641.863 I Final estimate: PPL = 14.5776 +/- 0.57661
+

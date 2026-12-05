@@ -1,0 +1,59 @@
+
+$ /tmp/quant_work/llama.cpp/build-cuda/bin/llama-perplexity -m /tmp/quant_work/models/qwen3-1.7b-sens-layer_22.gguf -f /kaggle/working/quant_out/artifacts/eval_traces.txt -c 2048 -b 2048 --chunks 8 -ngl 99 -fa on -ctk f16 -ctv f16 --kl-divergence-base /tmp/quant_work/kld_base/trace_eval.kld --kl-divergence
+0.02.271.825 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.05.490.174 I cmn          init: llama threadpool init, n_threads = 2
+0.05.779.864 I 
+0.05.780.042 I system_info: n_threads = 2 (n_threads_batch = 2) / 4 | CUDA : ARCHS = 750 | NO_VMM = 1 | USE_GRAPHS = 1 | FA_QUANTS = f16-f16,q8_0-q8_0,q8_0-q4_0,f16-q4_0,q4_0-q4_0 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | AVX512 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+0.06.451.053 I kl_divergence: computing over 8 chunks, n_ctx=2048, batch_size=2048, n_seq=1
+0.08.175.189 I kl_divergence: 1.72 seconds per pass - ETA 0.22 minutes
+
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+   1       1.5710 ±    0.0905       0.02037 ±    0.01224       0.02043 ±    0.00445     6.733 ±  0.908 %    97.556 ±  0.483 %
+   2       2.3828 ±    0.1367       0.05788 ±    0.01631       0.02618 ±    0.00358     6.483 ±  0.612 %    92.913 ±  0.567 %
+   3       2.5637 ±    0.1025       0.03849 ±    0.01090       0.01789 ±    0.00239     5.305 ±  0.500 %    89.280 ±  0.559 %
+   4       2.6886 ±    0.0848       0.02890 ±    0.00819       0.01388 ±    0.00180     4.617 ±  0.431 %    87.292 ±  0.521 %
+   5       2.7450 ±    0.0719       0.02300 ±    0.00656       0.01134 ±    0.00144     4.138 ±  0.385 %    86.686 ±  0.475 %
+   6       2.8931 ±    0.0714       0.02527 ±    0.00665       0.01107 ±    0.00123     3.936 ±  0.340 %    85.745 ±  0.446 %
+   7       2.4858 ±    0.0537       0.02167 ±    0.00570       0.00950 ±    0.00106     3.644 ±  0.315 %    87.781 ±  0.387 %
+   8       2.5017 ±    0.0558       0.02533 ±    0.00568       0.01290 ±    0.00123     4.290 ±  0.305 %    88.930 ±  0.347 %
+
+====== Perplexity statistics ======
+Mean PPL(Q)                   :   2.501720 ±   0.055838
+Mean PPL(base)                :   2.439145 ±   0.048636
+Cor(ln(PPL(Q)), ln(PPL(base))):  97.01%
+Mean ln(PPL(Q)/PPL(base))     :   0.025331 ±   0.005680
+Mean PPL(Q)/PPL(base)         :   1.025654 ±   0.005825
+Mean PPL(Q)-PPL(base)         :   0.062575 ±   0.014634
+
+====== KL divergence statistics ======
+Mean    KLD:   0.012899 ±   0.001232
+Maximum KLD:   3.283946
+99.9%   KLD:   1.840790
+99.0%   KLD:   0.235996
+95.0%   KLD:   0.024965
+90.0%   KLD:   0.007033
+Median  KLD:   0.000039
+10.0%   KLD:   0.000000
+ 5.0%   KLD:  -0.000000
+ 1.0%   KLD:  -0.000003
+ 0.1%   KLD:  -0.000004
+Minimum KLD:  -0.000004
+
+====== Token probability statistics ======
+Mean    Δp: -0.089 ± 0.047 %
+Maximum Δp: 94.863%
+99.9%   Δp: 40.123%
+99.0%   Δp:  8.566%
+95.0%   Δp:  1.179%
+90.0%   Δp:  0.506%
+75.0%   Δp:  0.000%
+Median  Δp: -0.000%
+25.0%   Δp: -0.038%
+10.0%   Δp: -0.644%
+ 5.0%   Δp: -1.441%
+ 1.0%   Δp: -10.090%
+ 0.1%   Δp: -52.288%
+Minimum Δp: -89.853%
+RMS Δp    :  4.290 ± 0.305 %
+Same top p: 88.930 ± 0.347 %
+
