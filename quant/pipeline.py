@@ -154,7 +154,10 @@ class Context:
             self.run(["cmake", "-S", self.llama_dir, "-B", self.llama_dir / "build-cuda", "-DGGML_CUDA=ON",
                       f"-DCMAKE_CUDA_ARCHITECTURES={arch}", f"-DGGML_CUDA_FA_QUANTS={fa_pairs}",
                       "-DCMAKE_BUILD_TYPE=Release", "-DLLAMA_BUILD_TESTS=OFF", "-DLLAMA_BUILD_EXAMPLES=OFF",
-                      "-DLLAMA_OPENSSL=OFF", "-DLLAMA_USE_PREBUILT_UI=OFF"], build_log, extra_env = build_env)
+                      "-DLLAMA_OPENSSL=OFF", "-DLLAMA_USE_PREBUILT_UI=OFF",
+                      # Kaggle's CUDA 13 image has no libcuda for CMake to link (CUDA::cuda_driver missing);
+                      # without VMM ggml uses its plain memory pool, same kernels and results
+                      "-DGGML_CUDA_NO_VMM=ON"], build_log, extra_env = build_env)
             jobs = str(os.cpu_count() or 4)
             self.run(["cmake", "--build", self.llama_dir / "build-cuda", "--config", "Release", "-j", jobs,
                       "--target", *LLAMA_TARGETS], build_log, extra_env = build_env)
