@@ -17,9 +17,12 @@ B="$REPO/third_party/gorilla/berkeley-function-call-leaderboard"
 MODEL="${MODEL:-qwen3-1.7b-f16}"
 TAG="${TAG:-f16}"
 TASKS="${TASKS:-100 104 132 143}"
+CTX="${CTX:-16384}"
+# in the SERVER= line, replace  -c CTX  with:
+
 [ -f "$HOME/models/$MODEL.gguf" ] || { echo "model not found: $HOME/models/$MODEL.gguf"; exit 1; }
 
-SERVER="$HOME/llama.cpp/build-baseline/bin/llama-server -m $HOME/models/$MODEL.gguf -c 16384 -t 2 -tb 4 -fa off --jinja -np 1 --port 8080 --cache-ram 0"
+SERVER="$HOME/llama.cpp/build-baseline/bin/llama-server -m $HOME/models/$MODEL.gguf -c $CTX -t 2 -tb 4 -fa off --jinja -np 1 --port 8080 --cache-ram 0"
 LOG=""
 cleanup() { [ -n "$LOG" ] && kill $LOG 2>/dev/null; pkill -f llama-server; }
 trap cleanup EXIT
