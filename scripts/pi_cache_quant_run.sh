@@ -7,6 +7,8 @@
 #   CACHE_ONLY=1            run only the prompt-caching sessions
 #   TASKS="100 104"         task ids                                       (default 100 104 132 143)
 #   FILTER=1                Task 7: add --filter-outputs; folder names get _filt
+#   FINAL=1                 all 18 test tasks (13 BFCL + our long tasks a1_long_context_1-4, 6)
+#                           A task id can be a BFCL number (100) or one of ours (a1_long_context_2).
 # Detached:  nohup bash scripts/pi_cache_runs.sh > results/<name>.log 2>&1 < /dev/null & disown
 # Safe to restart: finished runs (with sessions.jsonl) are skipped.
 
@@ -18,6 +20,7 @@ B="$REPO/third_party/gorilla/berkeley-function-call-leaderboard"
 MODEL="${MODEL:-qwen3-1.7b-f16}"
 TAG="${TAG:-f16}"
 TASKS="${TASKS:-100 104 132 143}"
+[ -n "$FINAL" ] && TASKS="100 104 107 116 118 120 127 131 132 138 143 145 146 a1_long_context_1 a1_long_context_2 a1_long_context_3 a1_long_context_4 a1_long_context_6"
 CTX="${CTX:-16384}"
 # in the SERVER= line, replace  -c CTX  with:
 
@@ -37,7 +40,8 @@ run() {   # $1 = task id, $2 = run name, $3 = extra harness flags
   until curl -s localhost:8080/health | grep -q ok; do sleep 5; done
   ( while true; do echo "$(date +%T) $(vcgencmd measure_temp) $(vcgencmd measure_clock arm) $(vcgencmd get_throttled) fan=$(cat /sys/class/thermal/cooling_device0/cur_state)"; sleep 5; done ) > results/health_$2.log &
   LOG=$!
-  python3 -m harness.run --bfcl-root "$B" --ids multi_turn_long_context_$1 $3 --out results/$2
+  ID=$1; case $ID in a1_*) ;; *) ID=multi_turn_long_context_$ID ;; esac
+  python3 -m harness.run --bfcl-root "$B" --extra-tasks data/long_tasks.jsonl --ids $ID $3 --out results/$2
   kill $LOG; LOG=""; pkill -f llama-server
   mv results/health_$2.log results/server_$2.log results/$2/
   echo "$(date +%T) done $2"

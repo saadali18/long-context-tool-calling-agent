@@ -274,11 +274,28 @@ class Demo:
                  f"tool output {T['raw_chars']:,} → {T['shown_chars']:,} chars"
                  + (f" · turns passed {T['passed']}/{T['scored']}" if T["scored"] else ""), "stats")
 
+    def warm_up(self):
+        """Load the system prompt + 30 tool schemas (~3k tokens) into the server's prompt cache,
+        so the first real turn reuses them instead of spending over a minute on prefill."""
+        body = {"messages": self.messages + [{"role": "user", "content": "hi"}], "tools": self.tools,
+                "tool_choice": "auto", "cache_prompt": True, "max_tokens": 1,
+                "chat_template_kwargs": {"enable_thinking": self.a.thinking == "on"}}
+        self.out("Warming up: loading the tool list into the prompt cache ...", "dim", end="")
+        t0 = time.monotonic()
+        try:
+            r = stream_chat(self.a.server_url, body, lambda _: None, lambda _: None)
+            n = (r["timings"].get("prompt_n") or 0) + (r["timings"].get("cache_n") or 0)
+            self.out(f" {n:,} tokens in {time.monotonic() - t0:.0f} s", "dim")
+        except (urllib.error.URLError, OSError) as e:
+            self.out(f" skipped ({e})", "warn")
+
     # ----- main loop -----
     def run(self):
         o, t = self.out, self.task
         o(f"Task {t.id}: {len(t.turns)} scripted turns · tools {len(self.tools)} · "
           f"thinking {self.a.thinking} · filter {'on' if self.filter else 'off'} · {pi_health()}", "bold")
+        if self.a.warmup:
+            self.warm_up()
         if self.a.replay:
             o("Replay mode: press Enter (or /next) to send the next scripted turn.", "dim")
         o("Type /help for commands.", "dim")
@@ -342,6 +359,8 @@ def main():
     ap.add_argument("--filter-max-items", type=int, default=20)
     ap.add_argument("--filter-max-chars", type=int, default=300)
     ap.add_argument("--save", help="write a plain-text transcript here")
+    ap.add_argument("--no-warmup", dest="warmup", action="store_false",
+                    help="skip loading the tool list into the prompt cache before the first turn")
     a = ap.parse_args()
     if a.auto and not a.replay:
         ap.error("--auto needs --replay")

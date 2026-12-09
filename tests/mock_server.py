@@ -21,10 +21,14 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--bfcl-root", required=True)
 ap.add_argument("--port", type=int, default=8099)
 ap.add_argument("--mode", default="gt", choices=["gt", "noisy", "silent", "wrong"])
+ap.add_argument("--extra-tasks", help="also serve our own long tasks (data/long_tasks.jsonl)")
 A = ap.parse_args()
 
 BF = env.BFCL(A.bfcl_root)
 TASKS = BF.load_tasks()
+if A.extra_tasks:
+    from harness.run import load_extra_tasks
+    TASKS.update(load_extra_tasks(A.extra_tasks))
 BY_FIRST = {t.turns[0][0]["content"]: t for t in TASKS.values() if t.turns and t.turns[0]}
 
 
@@ -36,7 +40,9 @@ def plan_for(task):
 
 def reply(messages):
     first_user = next(m["content"] for m in messages if m["role"] == "user")
-    task = BY_FIRST[first_user]
+    task = BY_FIRST.get(first_user)
+    if task is None:  # not a benchmark task (e.g. the demo's cache warm-up)
+        return {"role": "assistant", "content": "Hello."}, []
     turn = sum(m["role"] == "user" for m in messages) - 1
     last_user = max(i for i, m in enumerate(messages) if m["role"] == "user")
     done = sum(m["role"] == "tool" and not m.get("tool_call_id", "").startswith("bad")

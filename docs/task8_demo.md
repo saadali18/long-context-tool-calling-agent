@@ -33,7 +33,10 @@ bash scripts/demo_pi.sh                       # replay task 100: press Enter for
 ```
 
 It starts llama-server (Q8_0, `-t 2 -tb 4 -fa off`, as in our runs), waits until it is
-ready, then opens the demo. When you quit, the server stops. A plain-text transcript is
+ready, then opens the demo. Before the first turn it loads the tool list (about 3k tokens) into the prompt cache, so the
+audience does not wait over a minute for the first answer (`--no-warmup` turns this off).
+For the final setup use `MODEL=qwen3-1.7b-q4_k_m-traces`: task 100 took about 5.5 minutes for
+both turns on the Pi (9 Dec), both PASS. When you quit, the server stops. A plain-text transcript is
 saved in `results/demo/`.
 
 Options:
