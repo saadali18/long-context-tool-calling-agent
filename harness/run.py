@@ -139,6 +139,10 @@ def main():
     ap.add_argument("--seed", type=int, default=0, help="sampling seed, recorded for reproducibility")
     ap.add_argument("--cache-prompt", action="store_true", help="allow prefix reuse (NOT for the baseline)")
     ap.add_argument("--system-prompt", choices=["none", "bfcl"], default="none")
+    ap.add_argument("--filter-outputs", action="store_true",
+                    help="Task 7: shorten long tool outputs before the model sees them (scoring uses the raw output)")
+    ap.add_argument("--filter-max-items", type=int, default=20, help="with --filter-outputs: list items kept")
+    ap.add_argument("--filter-max-chars", type=int, default=300, help="with --filter-outputs: characters kept per string")
     ap.add_argument("--log-level", choices=["DEBUG","INFO","WARNING","ERROR"], default=os.environ.get("A1_LOG_LEVEL","INFO"))
     ap.add_argument("--log-file", help="default: <out>/harness.log; - disables file")
     ap.add_argument("--no-score", action="store_true", help="skip BFCL scoring at the end of the run")
@@ -156,7 +160,7 @@ def main():
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     configure_logging(a.log_level, a.log_file if a.log_file is not None else out / 'harness.log')
-    log.info('run_start mode=%s cache_prompt=%s', a.which, a.cache_prompt)
+    log.info('run_start mode=%s cache_prompt=%s filter_outputs=%s', a.which, a.cache_prompt, a.filter_outputs)
     classes = a.classes.split(",")
     bfcl = BFCL(a.bfcl_root)
     tasks = bfcl.load_tasks()
@@ -202,6 +206,8 @@ def main():
     cfg = {"temperature": a.temperature, "top_p": a.top_p, "top_k": a.top_k, "min_p": a.min_p,
            "max_tokens": a.max_tokens, "seed": a.seed, "thinking": a.thinking == "on",
            "cache_prompt": a.cache_prompt, "system_prompt": a.system_prompt, "max_turns": a.max_turns,
+           "output_filter": ({"max_items": a.filter_max_items, "max_chars": a.filter_max_chars}
+                             if a.filter_outputs else None),
            "teacher_forcing": a.teacher_forcing}
     meta = {
         "started": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "argv": sys.argv, "config": cfg,

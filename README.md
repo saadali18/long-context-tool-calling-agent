@@ -156,6 +156,10 @@ The script writes `metadata.txt` (commit, flags, model checksum, config.txt, thr
 
 **Scale of the BF16 baseline sessions** (harness replay of the ground truth, about 4 characters per token; real counts get logged on the Pi): the 30 tool schemas are about 3,200 tokens, so about 38 minutes before the first call. The largest context per session has a median of 13,700 tokens (2 of 33 tasks exceed 16k), and a stateless session sends a median of 79,000 tokens. The 13 test tasks need about 230 hours of prefill at 1.4 tokens/s, so measure latency on the Pi with short runs and accuracy off the Pi.
 
+## Context management (Task 7)
+
+The `--filter-outputs` flag shortens long tool outputs before the model sees them; scoring still uses the raw output. Design, safety check and run commands: [docs/task7_tool_output_filter.md](docs/task7_tool_output_filter.md).
+
 ## Next steps
 
 The next step is to finish Task 3 items 1–3, then build the harness, which items 4–5 and every later task depend on. The Nov 29 milestone needs the tool subset, the long tasks, a working harness and the characterised baseline.
