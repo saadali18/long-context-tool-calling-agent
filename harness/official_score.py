@@ -40,6 +40,10 @@ Writes `official_scores.jsonl` (one line per task) and `bfcl_scores.json` (run t
 the run folder and prints both scorers side by side. `harness.run` does the same automatically
 at the end of every run (unless `--no-score`).
 
+Teacher-forced runs (`--teacher-forcing`, where every turn starts from BFCL's correct history
+and app state) are scored turn by turn: turn i goes through `multi_turn_checker` on its own,
+after BFCL's ground-truth calls for turns 0..i-1. The session passes when every turn passes.
+
 Each task's line also has `tool_calls` (see `harness.call_coverage`): per turn, which expected
 calls the model made (matched), made with other arguments (wrong_args), did not make (missed),
 and which calls it added (extra).
@@ -111,16 +115,22 @@ def rebuild_model_calls(requests: list[dict], n_turns: int, allowed: set[str]) -
 
 
 @trace
+def step_limit_turns(requests: list[dict]) -> set[int]:
+    """Turns that used all 20 steps while the model was still calling tools."""
+    last = {}
+    for rec in requests:
+        if rec["turn"] not in last or rec["step"] > last[rec["turn"]]["step"]:
+            last[rec["turn"]] = rec
+    return {t for t, r in last.items() if r["step"] >= env.MAX_STEPS_PER_TURN - 1 and r["calls"]}
+
+
+@trace
 def hit_step_limit(requests: list[dict]) -> bool:
     """True when some turn used all 20 steps and the model was still calling tools.
 
     BFCL force-terminates such a session; the harness simply moves on to the next turn.
     """
-    last = {}
-    for rec in requests:
-        if rec["turn"] not in last or rec["step"] > last[rec["turn"]]["step"]:
-            last[rec["turn"]] = rec
-    return any(r["step"] >= env.MAX_STEPS_PER_TURN - 1 and r["calls"] for r in last.values())
+    return bool(step_limit_turns(requests))
 
 
 class OfficialChecker:
@@ -147,22 +157,52 @@ class OfficialChecker:
             del vars(self.utils)[key]
 
     @trace
-    def session(self, task: Task, model_calls: list[list[list[str]]]) -> dict:
+    def session(self, task: Task, model_calls: list[list[list[str]]], ground_truth: list | None = None) -> dict:
         """Run BFCL's `multi_turn_checker` on one session.
 
         Args:
             task: The task (ground truth, starting state, backends).
             model_calls: Output of `rebuild_model_calls`, one entry per ground-truth turn.
+            ground_truth: The turns to check; default all of the task's ground truth.
 
         Returns:
             BFCL's result dict: "valid" plus, on failure, "error_type" and "error_message".
         """
         entry = {"id": task.id, "initial_config": task.initial_config, "involved_classes": task.involved_classes}
         name = f"official_{uuid.uuid4().hex[:8]}"
+        gt = task.ground_truth if ground_truth is None else ground_truth
         try:
-            return self.checker.multi_turn_checker(model_calls, task.ground_truth, entry, "multi_turn_long_context", name)
+            return self.checker.multi_turn_checker(model_calls, gt, entry, "multi_turn_long_context", name)
         finally:
             self._release(name)
+
+    @trace
+    def teacher_forced(self, task: Task, model_calls: list[list[list[str]]], cut_turns: set[int]) -> list[dict]:
+        """Check every turn of a teacher-forced session on its own with `multi_turn_checker`.
+
+        Turn i is checked as a session of turns 0..i in which turns 0..i-1 are BFCL's own
+        ground-truth calls (the history the model was given) and turn i is the model's calls.
+        Earlier turns then pass by construction, so the result is the result of turn i alone.
+
+        Args:
+            task: The task.
+            model_calls: Output of `rebuild_model_calls`.
+            cut_turns: Turns that were aborted or hit the step limit; they fail as
+                "multi_turn:force_terminated".
+
+        Returns:
+            One BFCL result dict per played turn ("valid", "error_type", "error_message").
+        """
+        out = []
+        for i, steps in enumerate(model_calls):
+            if i in cut_turns:
+                out.append({"valid": False, "error_type": "multi_turn:force_terminated",
+                            "error_message": f"turn {i} aborted or hit the step limit"})
+                continue
+            history = [[list(gt)] if gt else [] for gt in task.ground_truth[:i]]
+            r = self.session(task, history + [steps], task.ground_truth[: i + 1])
+            out.append({k: r.get(k) for k in ("valid", "error_type", "error_message")})
+        return out
 
     @trace
     def per_turn(self, task: Task, model_calls: list[list[list[str]]]) -> list[bool]:
@@ -226,23 +266,40 @@ def score_session(checker: OfficialChecker, bfcl: BFCL, task: Task, session: dic
     """
     n = session["n_turns_run"]
     model_calls = rebuild_model_calls(requests, n, task_tool_names(bfcl, task))
-    turns = checker.per_turn(task, model_calls)
+    teacher = bool(session.get("teacher_forcing"))
+    turn_errors = None
 
-    if session.get("aborted") or hit_step_limit(requests):
-        official = {"valid": False, "error_type": "multi_turn:force_terminated"}
-    elif n < len(task.ground_truth):  # cut short on purpose with --max-turns
-        official = {"valid": False, "error_type": "truncated"}
+    if teacher:
+        cut = step_limit_turns(requests) | {t["turn"] for t in session["turns"] if t.get("reason") == "aborted"}
+        checks = checker.teacher_forced(task, model_calls, cut)
+        turns = [c["valid"] for c in checks]
+        turn_errors = [c["error_type"] for c in checks]
+        first_bad = next((c for c in checks if not c["valid"]), None)
+        if n < len(task.ground_truth):  # cut short on purpose with --max-turns
+            official = {"valid": False, "error_type": "truncated"}
+        elif first_bad:
+            official = first_bad
+        else:
+            official = {"valid": True}
     else:
-        official = checker.session(task, model_calls)
+        turns = checker.per_turn(task, model_calls)
+        if session.get("aborted") or hit_step_limit(requests):
+            official = {"valid": False, "error_type": "multi_turn:force_terminated"}
+        elif n < len(task.ground_truth):  # cut short on purpose with --max-turns
+            official = {"valid": False, "error_type": "truncated"}
+        else:
+            official = checker.session(task, model_calls)
 
     harness_turns = [t["passed"] for t in session["turns"]]
     result = {
         "task": task.id,
+        "teacher_forcing": teacher,
         "n_turns_run": n,
         "official_session_success": official["valid"],
         "official_error_type": official.get("error_type"),
         "official_error_message": official.get("error_message"),
         "official_turns": turns,
+        "official_turn_errors": turn_errors,
         "harness_session_success": session["session_success"],
         "harness_fail_reason": session.get("fail_reason"),
         "harness_turns": harness_turns,
@@ -311,6 +368,7 @@ def compare(results: list[dict]) -> dict:
              for k in ("expected", "made", "matched", "wrong_args", "missed", "extra")}
     return {
         "num_sessions": len(results),
+        "teacher_forcing": any(r.get("teacher_forcing") for r in results),
         "official_session_success_rate": rate([r["official_session_success"] for r in results]),
         "harness_session_success_rate": rate([r["harness_session_success"] for r in results]),
         "official_per_turn_accuracy": rate(off_turns),

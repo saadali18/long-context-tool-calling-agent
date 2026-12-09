@@ -267,6 +267,40 @@ def test_run_folder_gets_scores_and_log(bfcl, tasks, tmp_path):
     assert "bfcl_scores sessions=2" in log_text and "score_finish" in log_text
 
 
+# ---------------------------------------------------------------- teacher forcing
+
+
+@pytest.mark.parametrize("tid", SPLIT["test"][:3])
+def test_teacher_forcing_ground_truth_passes(tid, bfcl, tasks, checker):
+    """With teacher forcing, the ground truth passes every turn in both scorers."""
+    r = play_and_score(tasks[tid], bfcl, checker, "gt", teacher_forcing=True)
+    assert r["teacher_forcing"] and r["official_session_success"] and r["agree"]
+    assert all(r["official_turns"]) and r["official_turn_errors"] == [None] * r["n_turns_run"]
+
+
+@pytest.mark.parametrize("tid", SPLIT["test"])
+def test_teacher_forcing_wrong_turn_fails_alone(tid, bfcl, tasks, checker):
+    """Wrong arguments in turn 1 can fail only turn 1: later turns start again from the correct history."""
+    r = play_and_score(tasks[tid], bfcl, checker, "wrong", teacher_forcing=True)
+    assert all(ok for i, ok in enumerate(r["official_turns"]) if i != 1)
+    assert r["agree"], r
+
+
+def test_teacher_forcing_run_folder_gets_scores(bfcl, tasks, tmp_path):
+    """A teacher-forced run folder gets official_scores.jsonl and bfcl_scores.json."""
+    log_req, f_req = jsonl_writer(tmp_path / "requests.jsonl")
+    log_ses, f_ses = jsonl_writer(tmp_path / "sessions.jsonl")
+    tid = SPLIT["test"][0]
+    log_ses(run_session(tasks[tid], bfcl, FakeServer(tasks[tid], bfcl, "gt"), CLASSES,
+                        {**CFG, "teacher_forcing": True}, log_req))
+    f_req.close()
+    f_ses.close()
+    score_run_folder(tmp_path, bfcl, tasks)
+    summary = json.loads((tmp_path / "bfcl_scores.json").read_text())
+    assert (tmp_path / "official_scores.jsonl").exists()
+    assert summary["teacher_forcing"] and summary["official_session_success_rate"] == 1.0
+
+
 # ---------------------------------------------------------------- our own long tasks
 
 
