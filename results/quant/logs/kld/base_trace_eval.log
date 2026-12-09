@@ -1,0 +1,14 @@
+
+$ /tmp/quant_work/llama.cpp/build-cuda/bin/llama-perplexity -m /tmp/quant_work/models/qwen3-1.7b-f16.gguf -f /kaggle/working/quant_out/artifacts/eval_traces.txt -c 2048 -b 2048 --chunks 8 -ngl 99 -fa on -ctk f16 -ctv f16 --kl-divergence-base /tmp/quant_work/kld_base/trace_eval.partial.kld
+0.01.434.530 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.19.693.061 I cmn          init: llama threadpool init, n_threads = 2
+0.19.888.476 I 
+0.19.888.640 I system_info: n_threads = 2 (n_threads_batch = 2) / 4 | CUDA : ARCHS = 750 | NO_VMM = 1 | USE_GRAPHS = 1 | FA_QUANTS = f16-f16,q8_0-q8_0,q8_0-q4_0,f16-q4_0,q4_0-q4_0 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | AVX512 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+0.19.888.776 I perplexity: saving all logits to /tmp/quant_work/kld_base/trace_eval.partial.kld
+0.19.888.791 I perplexity: tokenizing the input ..
+0.20.052.163 I perplexity: tokenization took 163.34 ms
+0.20.052.234 I perplexity: calculating perplexity over 8 chunks, n_ctx=2048, batch_size=2048, n_seq=1
+0.22.753.181 I perplexity: 1.62 seconds per pass - ETA 0.20 minutes
+[1]1.5434,[2]2.3421,[3]2.5346,[4]2.6657,[5]2.7266,[6]2.8769,[7]2.4738,[8]2.4860,
+0.40.469.661 I Final estimate: PPL = 2.4860 +/- 0.05506
+
