@@ -162,6 +162,10 @@ Weight and KV-cache quantization run as one Kaggle job on branch `feature/quanti
 [quant/README.md](quant/README.md) (formats, own-trace vs generic importance matrix, mixed precision,
 KV-cache types, harness scores, and the Pi hand-off with `quant/pi_quant_bench.sh`).
 
+## Context management (Task 7)
+
+The `--filter-outputs` flag shortens long tool outputs before the model sees them; scoring still uses the raw output. Design, safety check and run commands: [docs/task7_tool_output_filter.md](docs/task7_tool_output_filter.md).
+
 ## Next steps
 
 The next step is to finish Task 3 items 1–3, then build the harness, which items 4–5 and every later task depend on. The Nov 29 milestone needs the tool subset, the long tasks, a working harness and the characterised baseline.

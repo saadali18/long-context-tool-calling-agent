@@ -1,0 +1,64 @@
+00:35:12 start
+CMAKE_BUILD_TYPE=Release
+00:41:45 bench baseline f16 done
+00:43:01 bench baseline q4_k_m done
+00:45:37 bench generic f16 done
+00:47:49 bench generic q4_k_m done
+00:47:49 start pi_q4_k_m_c32k_fa0_t2_cache_think_104_cap500  model=qwen3-1.7b-q4_k_m
+2026-12-06 00:48:02,784 INFO    harness | logging_ready level=INFO file_enabled=True
+2026-12-06 00:48:02,797 INFO    harness.bfcl_env | bfcl_tasks_loaded count=200
+2026-12-06 00:48:02,896 INFO    harness.pi_monitor | monitor_start on_pi=True pid=65937 period=1.0
+[00:48:02] 1/1 multi_turn_long_context_104
+2026-12-06 00:48:02,896 INFO    harness.runner | session_start task=multi_turn_long_context_104 turns=2 cache=True
+2026-12-06 00:48:02,906 INFO    harness.runner | turn_start task=multi_turn_long_context_104 turn=1/2
+2026-12-06 00:48:02,906 INFO    harness.runner | request_start task=multi_turn_long_context_104 turn=0 step=0 messages=1
+2026-12-06 00:50:04,189 INFO    harness.runner | request_finish task=multi_turn_long_context_104 turn=0 step=0 wall_ms=121283.0 prompt=3182 cached=0 prefill_ms=83297.817 decode_ms=37958.939 tool_calls=1
+2026-12-06 00:50:04,190 INFO    harness.runner | tool_start task=multi_turn_long_context_104 turn=0 step=0 name=get_stock_info valid=True
+2026-12-06 00:50:04,190 INFO    harness.runner | tool_finish task=multi_turn_long_context_104 turn=0 step=0 name=get_stock_info elapsed_ms=0.0 result_chars=55
+2026-12-06 00:50:04,191 INFO    harness.runner | request_start task=multi_turn_long_context_104 turn=0 step=1 messages=3
+2026-12-06 00:50:59,273 INFO    harness.runner | request_finish task=multi_turn_long_context_104 turn=0 step=1 wall_ms=55082.1 prompt=3234 cached=3182 prefill_ms=1700.899 decode_ms=53362.041 tool_calls=0
+2026-12-06 00:50:59,274 INFO    harness.runner | turn_finish task=multi_turn_long_context_104 turn=0 passed=False reason=execution_response_mismatch wall_ms=176367.6
+2026-12-06 00:50:59,274 INFO    harness.runner | turn_start task=multi_turn_long_context_104 turn=2/2
+2026-12-06 00:50:59,274 INFO    harness.runner | request_start task=multi_turn_long_context_104 turn=1 step=0 messages=5
+2026-12-06 00:51:34,920 INFO    harness.runner | request_finish task=multi_turn_long_context_104 turn=1 step=0 wall_ms=35645.7 prompt=3385 cached=3234 prefill_ms=5080.718 decode_ms=30544.549 tool_calls=1
+2026-12-06 00:51:34,920 INFO    harness.runner | tool_start task=multi_turn_long_context_104 turn=1 step=0 name=add_to_watchlist valid=True
+2026-12-06 00:51:34,920 INFO    harness.runner | tool_finish task=multi_turn_long_context_104 turn=1 step=0 name=add_to_watchlist elapsed_ms=0.0 result_chars=23
+2026-12-06 00:51:34,920 INFO    harness.runner | request_start task=multi_turn_long_context_104 turn=1 step=1 messages=7
+2026-12-06 00:52:59,203 INFO    harness.runner | request_finish task=multi_turn_long_context_104 turn=1 step=1 wall_ms=84282.8 prompt=3429 cached=3385 prefill_ms=1531.884 decode_ms=82729.581 tool_calls=0
+2026-12-06 00:52:59,204 INFO    harness.runner | turn_finish task=multi_turn_long_context_104 turn=1 passed=False reason=instance_state_mismatch wall_ms=119929.9
+2026-12-06 00:52:59,204 INFO    harness.runner | session_finish task=multi_turn_long_context_104 success=False requests=4 wall_ms=296298.0
+    success=False turns_passed=0/2 calls_valid=2/2 wall=296s
+2026-12-06 00:52:59,205 INFO    harness.pi_monitor | monitor_stop samples=287
+2026-12-06 00:52:59,210 INFO    harness.official_score | score_finish task=multi_turn_long_context_104 official=False turns_passed=0/2 calls_matched=0/3 wrong_args=2 missed=1 extra=0 harness=False agree=True
+2026-12-06 00:52:59,211 INFO    harness.official_score | bfcl_scores sessions=1 session_success=0.0 per_turn_accuracy=0.0 calls_matched=0/3 wrong_args=2 missed=1 extra=0 call_recall=0.0 call_precision=0.0 disagreements=0
+BFCL: session_success=0.0 per_turn_accuracy=0.0 calls matched=0/3 wrong_args=2 missed=1 extra=0 -> results/pi_q4_k_m_c32k_fa0_t2_cache_think_104_cap500/bfcl_scores.json
+00:52:59 done pi_q4_k_m_c32k_fa0_t2_cache_think_104_cap500
+00:52:59 start pi_q4_k_m_c32k_fa0_t2_cache_think_132_cap500  model=qwen3-1.7b-q4_k_m
+2026-12-06 00:53:12,420 INFO    harness | logging_ready level=INFO file_enabled=True
+2026-12-06 00:53:12,429 INFO    harness.bfcl_env | bfcl_tasks_loaded count=200
+2026-12-06 00:53:12,463 INFO    harness.pi_monitor | monitor_start on_pi=True pid=67203 period=1.0
+[00:53:12] 1/1 multi_turn_long_context_132
+2026-12-06 00:53:12,464 INFO    harness.runner | session_start task=multi_turn_long_context_132 turns=2 cache=True
+2026-12-06 00:53:12,470 INFO    harness.runner | turn_start task=multi_turn_long_context_132 turn=1/2
+2026-12-06 00:53:12,471 INFO    harness.runner | request_start task=multi_turn_long_context_132 turn=0 step=0 messages=1
+2026-12-06 00:55:14,001 INFO    harness.runner | request_finish task=multi_turn_long_context_132 turn=0 step=0 wall_ms=121529.9 prompt=3123 cached=0 prefill_ms=81278.057 decode_ms=40233.217 tool_calls=2
+2026-12-06 00:55:14,001 INFO    harness.runner | tool_start task=multi_turn_long_context_132 turn=0 step=0 name=get_stock_info valid=True
+2026-12-06 00:55:14,002 INFO    harness.runner | tool_finish task=multi_turn_long_context_132 turn=0 step=0 name=get_stock_info elapsed_ms=0.4 result_chars=7983
+2026-12-06 00:55:14,002 INFO    harness.runner | tool_start task=multi_turn_long_context_132 turn=0 step=0 name=add_to_watchlist valid=True
+2026-12-06 00:55:14,002 INFO    harness.runner | tool_finish task=multi_turn_long_context_132 turn=0 step=0 name=add_to_watchlist elapsed_ms=0.0 result_chars=31
+2026-12-06 00:55:14,002 INFO    harness.runner | request_start task=multi_turn_long_context_132 turn=0 step=1 messages=4
+2026-12-06 01:22:33,642 INFO    harness.runner | request_finish task=multi_turn_long_context_132 turn=0 step=1 wall_ms=1639638.7 prompt=11140 cached=3123 prefill_ms=397488.253 decode_ms=1242128.868 tool_calls=0
+2026-12-06 01:22:33,642 INFO    harness.runner | turn_finish task=multi_turn_long_context_132 turn=0 passed=True reason=None wall_ms=1761171.8
+2026-12-06 01:22:33,643 INFO    harness.runner | turn_start task=multi_turn_long_context_132 turn=2/2
+2026-12-06 01:22:33,643 INFO    harness.runner | request_start task=multi_turn_long_context_132 turn=1 step=0 messages=6
+2026-12-06 01:29:46,097 INFO    harness.runner | request_finish task=multi_turn_long_context_132 turn=1 step=0 wall_ms=432454.1 prompt=15265 cached=11140 prefill_ms=326883.65 decode_ms=105547.01 tool_calls=0
+2026-12-06 01:29:46,098 INFO    harness.runner | turn_finish task=multi_turn_long_context_132 turn=1 passed=False reason=empty_turn_model_response wall_ms=432455.3
+2026-12-06 01:29:46,100 INFO    harness.runner | session_finish task=multi_turn_long_context_132 success=False requests=3 wall_ms=2193627.6
+    success=False turns_passed=1/2 calls_valid=2/2 wall=2194s
+2026-12-06 01:29:46,100 INFO    harness.pi_monitor | monitor_stop samples=2124
+2026-12-06 01:29:46,106 INFO    harness.official_score | score_finish task=multi_turn_long_context_132 official=False turns_passed=1/2 calls_matched=2/3 wrong_args=0 missed=1 extra=0 harness=False agree=True
+2026-12-06 01:29:46,107 INFO    harness.official_score | bfcl_scores sessions=1 session_success=0.0 per_turn_accuracy=0.5 calls_matched=2/3 wrong_args=0 missed=1 extra=0 call_recall=0.6667 call_precision=1.0 disagreements=0
+BFCL: session_success=0.0 per_turn_accuracy=0.5 calls matched=2/3 wrong_args=0 missed=1 extra=0 -> results/pi_q4_k_m_c32k_fa0_t2_cache_think_132_cap500/bfcl_scores.json
+01:29:46 done pi_q4_k_m_c32k_fa0_t2_cache_think_132_cap500
+01:29:46 ALL DONE (q4_k_m_c32k)
+01:29:46 ALL DONE

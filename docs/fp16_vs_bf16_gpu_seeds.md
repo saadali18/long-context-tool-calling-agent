@@ -1,5 +1,17 @@
 # FP16 vs BF16: GPU seed runs (18 test tasks)
 
+## Setup
+
+- Model: Qwen3-1.7B, `qwen3-1.7b-f16.gguf` (F16) and `qwen3-1.7b-bf16.gguf` (BF16), both converted from the same BF16 weights.
+- Server: `llama-server` (build-cuda), `-c 16384 -ngl 99 --jinja -np 1`, host `obaid-ubuntu`.
+- Tasks: 13 BFCL `multi_turn_long_context` test tasks (`splits/tasks_TradingBot_MessageAPI.json`, `--which test`) plus 5 tasks from `data/long_tasks.jsonl`, 18 sessions per run.
+- Sampling: thinking on, temperature 0.6, top-p 0.95, top-k 20, min-p 0, max tokens 4096, `cache_prompt` off, no system prompt.
+- Seeds: 0, 1, 2.
+- BFCL commit `6ea5797`. The only difference between the BF16 and FP16 runs is the GGUF file.
+- Result folders: `results/gpu_fp16_think_18_tasks_seed{0,1,2}` and `results/gpu_bf16_think_18_tasks_seed{0,1,2}`.
+
+Scores are from `bfcl_scores.json` in each folder. Speeds are totals over all sessions in `sessions.jsonl`. Mean ± std uses the sample standard deviation over 3 seeds.
+
 ## FP16 results per seed
 
 | Seed | Session success (official) | Per-turn acc. (official) | Per-turn acc. (harness) | Call recall | Call precision | Calls matched / expected | Sessions passed |
@@ -74,5 +86,14 @@
 
 - FP16 scores lower than BF16 on seeds 0 and 2 and higher on seed 1. Averaged over the 3 seeds (see the mean ± std rows above), every accuracy difference is smaller than the seed-to-seed spread of either format. Accuracy is treated as unchanged by the switch.
 - Task 100 passes on all 6 runs. a1_long_context_6 passes on 5 of 6. The other passing sessions differ between seeds, so they come from sampling, not from the number format.
+- On the GPU, speed is about the same for both formats. The speed reason for the switch applies to the Pi CPU, not to the GPU.
 - FP16 seed 2 made fewer calls (60 made for 77 expected, 23 missed), which explains its lower recall and per-turn accuracy.
 
+## Why BF16 was replaced with FP16
+
+This reason is inferred from the README and the Pi benchmark logs. No note in the repo states it directly.
+
+- The Pi 5 BF16 baseline runs at 1.40 tok/s prefill and 1.11 tok/s decode (`results/bench_run.log`). One 16k-token context takes about 3.25 hours to read.
+- Prefill is barely faster than decode. The Cortex-A76 cores have no BF16 arithmetic, so llama.cpp falls back to a slow path and gets no gain from batching tokens (README, Finding 1). BF16 decode is compute-bound, not bandwidth-bound (Finding 2).
+- The A76 does support FP16 arithmetic, so an F16 GGUF keeps a 16-bit baseline at the same size (about 3.8 GiB) and uses the fast path on the Pi.
+- Qwen3-1.7B ships in BF16. Converting to FP16 could in principle lose range or precision. The GPU runs above check this: with identical settings, FP16 accuracy matches BF16 within seed noise, so FP16 can replace BF16 as the 16-bit baseline.
