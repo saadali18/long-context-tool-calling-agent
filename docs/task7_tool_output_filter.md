@@ -66,7 +66,13 @@ tmux new -s filt
 MODEL=qwen3-1.7b-q8_0 TAG=q8_0 CACHE_ONLY=1 FILTER=1 bash scripts/pi_cache_quant_run.sh 2>&1 | tee results/pi_filter_runs.log
 ```
 
-Compare with `results/pi_q8_0_fa0_t2_cache_think_*_cap500` (same model, no filter).
+Compare with `results/pi_q8_0_fa0_t2_cache_think_*_cap500` (same model, no filter):
+
+```bash
+python3 -m harness.compare_runs --labels nofilter filter \
+  --before results/pi_q8_0_fa0_t2_cache_think_*_cap500 \
+  --after  results/pi_q8_0_fa0_t2_cache_think_*_cap500_filt --md results/compare_filter_pi.md
+```
 
 **GPU (accuracy, 18 test tasks x 3 seeds, FP16 as in the earlier seed runs):**
 
@@ -75,4 +81,10 @@ LLAMA_SERVER=~/llama.cpp/build-cuda/bin/llama-server MODEL=~/models/qwen3-1.7b-f
   bash scripts/gpu_filter_seeds.sh
 ```
 
-Compare with `results/gpu_fp16_fa0_cache_think_18_tasks_seed0..2` (same, no filter).
+Compare with `results/gpu_fp16_fa0_cache_think_18_tasks_seed0..2` (same, no filter):
+
+```bash
+python3 -m harness.compare_runs --labels nofilter filter \
+  --before results/gpu_fp16_fa0_cache_think_18_tasks_seed? \
+  --after  results/gpu_fp16_fa0_cache_think_18_tasks_filt_seed? --md results/compare_filter_gpu.md
+```
