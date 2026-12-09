@@ -71,6 +71,28 @@ class H(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b)
 
+    def _stream(self, msg, calls, n_prompt):
+        """llama-server style SSE: reasoning, content, tool-call pieces, then timings."""
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.end_headers()
+
+        def ev(delta, finish=None, extra=None):
+            e = {"choices": [{"index": 0, "delta": delta, "finish_reason": finish}], **(extra or {})}
+            self.wfile.write(f"data: {json.dumps(e)}\n\n".encode())
+        ev({"reasoning_content": "Let me "})
+        ev({"reasoning_content": "check."})
+        if msg.get("content"):
+            ev({"content": msg["content"]})
+        for i, c in enumerate(calls):
+            a = c["function"]["arguments"]
+            ev({"tool_calls": [{"index": i, "id": c["id"], "type": "function",
+                                "function": {"name": c["function"]["name"], "arguments": a[: len(a) // 2]}}]})
+            ev({"tool_calls": [{"index": i, "function": {"arguments": a[len(a) // 2:]}}]})
+        ev({}, "tool_calls" if calls else "stop",
+           {"timings": {"prompt_n": n_prompt, "cache_n": 0, "prompt_ms": 1000.0, "predicted_n": 20, "predicted_ms": 2000.0}})
+        self.wfile.write(b"data: [DONE]\n\n")
+
     def do_GET(self):
         if self.path == "/health":
             self._send({"status": "ok"})
@@ -84,6 +106,8 @@ class H(BaseHTTPRequestHandler):
         assert body["cache_prompt"] is False or body["cache_prompt"] is True
         msg, calls = reply(body["messages"])
         n_prompt = len(json.dumps(body["messages"]) + json.dumps(body["tools"])) // 4
+        if body.get("stream"):
+            return self._stream(msg, calls, n_prompt)
         self._send({
             "choices": [{"message": msg, "finish_reason": "tool_calls" if calls else "stop"}],
             "usage": {"prompt_tokens": n_prompt, "completion_tokens": 20},
