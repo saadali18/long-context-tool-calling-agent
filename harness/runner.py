@@ -69,7 +69,8 @@ def run_session(task: env.Task, bfcl: env.BFCL, server: LlamaServer, classes: li
                 if gt_calls:
                     messages.append({"role": "assistant", "content": "", "tool_calls": gt_calls})
                     for c, r in zip(gt_calls, gt_outs):
-                        messages.append({"role": "tool", "tool_call_id": c["id"], "content": r})
+                        messages.append({"role": "tool", "tool_call_id": c["id"],
+                                         "content": filter_output(r, out_filter)})  # same view as free running
                 model_results_all.extend(gt_outs)
             aborted = None
             log.info("teacher_forcing task=%s turn=%d history_messages=%d",task.id,ti,len(messages))
