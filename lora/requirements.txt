@@ -1,0 +1,8 @@
+# GPU machine only (training and merging). The harness itself stays stdlib-only.
+# Install a CUDA build of torch first (https://pytorch.org/get-started/locally/), then:
+transformers>=4.51   # Qwen3 support starts at 4.51
+peft>=0.13
+accelerate>=0.34
+safetensors
+# The GGUF conversion uses llama.cpp's own scripts and requirements:
+#   pip install -r ~/llama.cpp/requirements/requirements-convert_hf_to_gguf.txt

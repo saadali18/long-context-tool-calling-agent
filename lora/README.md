@@ -1,0 +1,146 @@
+# LoRA fine-tuning (Task 6): Qwen3-1.7B F16 and Qwen3-4B quantized
+
+LoRA on Qwen3-1.7B (deployed on the Pi as F16 GGUF) or Qwen3-4B (deployed quantized; see the 4B
+section). Training runs on a CUDA GPU (the
+machine that made the `gpu_bf16_think_*` results); nothing here runs on the Pi except the
+final model.
+
+## The idea
+
+- **Training data = the model's own correct answers, dev split only.** We run the 21 dev
+  tasks (20 BFCL `trace` + L5) several times with thinking on, keep the turns that both
+  checkers pass, and train on those requests. Ground-truth replays can't be used directly:
+  they contain no thinking text, and the baseline runs with thinking on.
+- **One example = one request, exactly as the model saw it.** The harness sends earlier
+  assistant replies back without their thinking, so the target is only the newest reply:
+  `<think>…</think>` + text + tool calls + `<|im_end|>`. Loss is on the target only.
+- **No quantization step.** Train on the original BF16 HF weights, then either merge and
+  convert to F16 GGUF, or convert the adapter alone and load it with `--lora`.
+- **Leak protection.** `build_sft_data` stops if any run contains a test task. Hyperparameters
+  are chosen on 3 held-out *dev* tasks (`WHICH=val`); the test split is scored once at the end.
+
+## Files
+
+| File | Step | What it does |
+|---|---|---|
+| `sample_dev.sh` | 1 | Starts llama-server (BF16 GGUF, GPU) and runs the dev split once per seed |
+| `collect_traces.py` | 1 | `harness.run` plus `transcripts.jsonl`: every request and reply in full |
+| `build_sft_data.py` | 2 | Keeps clean passing turns, leak check, train/val split, writes `data/lora/` |
+| `check_template.py` | 2b | Checks HF renders prompts exactly like llama-server |
+| `train_lora.py` | 3 | PEFT LoRA in BF16, gradient checkpointing, loss on target tokens only |
+| `merge_lora.py`, `convert_to_gguf.sh` | 4 | Merged F16 GGUF + adapter-only F16 GGUF + checksums |
+| `eval.sh`, `compare.py` | 5 | Harness scoring over seeds; mean ± sd table |
+| `qwen3_chat_template.jinja` | tests | The exact template llama-server reported in `/props` (gpu_bf16 seed0 run) |
+| `../tests/test_lora_data.py` | tests | Leak check, turn selection, train/val separation, target location in the template |
+
+## Run it (GPU machine, from the repo root)
+
+```bash
+pip install -r lora/requirements.txt        # after a CUDA build of torch
+export BFCL=third_party/gorilla/berkeley-function-call-leaderboard
+python3 -m unittest tests/test_lora_data.py -v
+
+# 1. traces: about 37 min per seed (6 seeds: about 4 h, unattended)
+MODEL=~/models/qwen3-1.7b-bf16.gguf SEEDS="0 1 2 3 4 5" nohup bash lora/sample_dev.sh > results/lora_sample.log 2>&1 &
+
+# 2. dataset (prints examples, approx tokens, dev tasks with no passing turn)
+python3 -m lora.build_sft_data results/lora_traces/seed* \
+    --split splits/tasks_TradingBot_MessageAPI.json --out data/lora
+# 2b. with a llama-server --jinja running (e.g. start sample_dev.sh's command by hand):
+python3 -m lora.check_template --model ~/models/Qwen3-1.7B --data data/lora/train.jsonl --server-url http://127.0.0.1:8081
+
+# 3. train (dry run first: renders and tokenizes everything, prints one decoded target)
+python3 -m lora.train_lora --model ~/models/Qwen3-1.7B --data data/lora --out runs/lora_r16 --dry-run
+python3 -m lora.train_lora --model ~/models/Qwen3-1.7B --data data/lora --out runs/lora_r16
+
+# 4. GGUFs (llama.cpp at efbf6e80a)
+ADAPTER=runs/lora_r16/adapter_best NAME=lora-r16 bash lora/convert_to_gguf.sh
+
+# 5. choose on val, then test once
+MODEL=~/models/qwen3-1.7b-f16.gguf        NAME=f16_base     WHICH=val bash lora/eval.sh
+MODEL=~/models/qwen3-1.7b-lora-r16-f16.gguf NAME=f16_lora_r16 WHICH=val bash lora/eval.sh
+MODEL=~/models/qwen3-1.7b-lora-r16-f16.gguf NAME=f16_lora_r16 WHICH=test bash lora/eval.sh
+```
+
+Then copy the merged GGUF to the Pi and measure it like `qwen3-1.7b-f16.gguf`
+(`MODEL=… bash scripts/baseline_bench.sh`, plus a few harness sessions).
+
+## Qwen3-4B
+
+**4B can't run in F16 on the Pi**: about 9.9 GiB at 16k context against 8 GB of RAM
+(`docs/qwen3_4b_memory.md` on `feature/qwen3-4b-memory`). So 4B trains on the original BF16 weights
+like 1.7B, and the merged model is then quantized the way `scripts/make_qwen3_4b_ggufs.sh` does it
+(BF16 master GGUF, then plain `llama-quantize`). Which format goes to the Pi (Q8_0 or Q4_K_M) is
+decided by that memory sweep; `QUANTS` makes both.
+
+```bash
+hf download Qwen/Qwen3-4B --local-dir ~/models/Qwen3-4B
+python3 ~/llama.cpp/convert_hf_to_gguf.py ~/models/Qwen3-4B --outtype f16  --outfile ~/models/qwen3-4b-f16.gguf
+python3 ~/llama.cpp/convert_hf_to_gguf.py ~/models/Qwen3-4B --outtype bf16 --outfile ~/models/qwen3-4b-bf16.gguf
+for q in Q8_0 Q4_K_M; do ~/llama.cpp/build-cuda/bin/llama-quantize ~/models/qwen3-4b-bf16.gguf ~/models/qwen3-4b-${q,,}.gguf $q; done
+
+# 1. traces from the 4B model itself (F16 GGUF on the GPU)
+MODEL=~/models/qwen3-4b-f16.gguf OUT_ROOT=results/lora_traces_qwen3-4b bash lora/sample_dev.sh
+# 2. dataset; --model-match stops if any run used another model
+python3 -m lora.build_sft_data results/lora_traces_qwen3-4b/seed* --model-match qwen3-4b \
+    --split splits/tasks_TradingBot_MessageAPI.json --out data/lora_qwen3-4b
+# 3. train
+python3 -m lora.train_lora --model ~/models/Qwen3-4B --data data/lora_qwen3-4b --out runs/qwen3-4b-lora-r16
+# 4. merged BF16 master -> Q8_0 + Q4_K_M, plus adapter-only GGUF
+BASE=~/models/Qwen3-4B PREFIX=qwen3-4b MASTER_TYPE=bf16 QUANTS="Q8_0 Q4_K_M" \
+  ADAPTER=runs/qwen3-4b-lora-r16/adapter_best NAME=lora-r16 bash lora/convert_to_gguf.sh
+# 5. base vs LoRA in the SAME format
+export MANIFEST=data/lora_qwen3-4b/manifest.json
+MODEL=~/models/qwen3-4b-q8_0.gguf          NAME=qwen3-4b_q8_0_base     WHICH=val bash lora/eval.sh
+MODEL=~/models/qwen3-4b-lora-r16-q8_0.gguf NAME=qwen3-4b_q8_0_lora-r16 WHICH=val bash lora/eval.sh
+```
+
+4B notes (estimates, not measured):
+- **GPU:** the 4B weights are about 8 GB in BF16. Plan on a 24 GB+ card (L4, A100, RTX 3090/4090).
+  On 16 GB, `--max-len 8192` may fit but drops the long examples.
+- **Time:** about 2.4x the 1.7B compute per token, so training takes roughly 1-3.5 h. Trace collection is
+  slower too; time the first seed.
+- **Quantizing after training can erase part of the gain**, more at Q4_K_M than at Q8_0. That's why
+  step 5 compares base and LoRA in the same format. If Q4_K_M loses the gain, the fallback is
+  training against the dequantized Q4_K_M weights (not implemented yet).
+- **Baseline:** 4B so far has one seed, Q8_0 on a host CPU: 0.787 official per-turn accuracy,
+  3/18 sessions. Score the base model over 3 seeds in the chosen format before comparing.
+
+## On Google Colab
+
+The Colab notebook (`colab_lora.ipynb`) is kept out of the repo: upload it to Colab (File > Upload
+notebook) and set `MODEL_SIZE` ("4B" or "1.7B"). It clones this branch, so push the scripts first. It builds llama.cpp with CUDA, rebuilds the base model on the
+Colab disk, and keeps traces, data, adapters and results on Google Drive so every step can resume
+after a disconnect. An L4 or A100 runtime is best (and needed to train 4B); on a T4 `train_lora.py` uses fp16 with loss
+scaling automatically (`--dtype auto`).
+
+## Starting settings and how to change them
+
+- `--rank 16 --alpha 32 --lr 1e-4 --epochs 2 --grad-accum 8`, all 7 projection layers. With
+  this little data, watch `val_loss` in `train_log.jsonl`: if it rises after the first
+  evaluation, lower `--epochs` or `--lr`, or use `adapter_best/`.
+- `--max-per-turn 4` (build): at most 4 sampled versions of the same (task, turn), preferring
+  different action sequences, so easy turns don't dominate.
+- `--dtype auto`: bf16 on GPUs with native bf16 (A100, L4, RTX 30xx/40xx), fp16 with loss
+  scaling otherwise (T4, V100). The run stops if the loss is not finite 3 times.
+- Out of GPU memory: `--max-len 12288` (drops the longest examples; the count is printed),
+  or `--attn flash_attention_2` if flash-attn is installed.
+
+## What is and isn't verified
+
+Verified here (no GPU): the leak check, turn selection and train/val separation (unit tests);
+that with the real Qwen3 template the prompt is an exact prefix of the full text and the
+target is `<think>…</think>…<|im_end|>`, with earlier same-turn steps shown without
+thinking, as at inference; that `collect_traces` records each request (deep copy) against a
+stub server; shell syntax; Python compiles; `compare.py` on the existing GPU results.
+
+Not verified yet, check on the GPU machine:
+- `train_lora.py`, `merge_lora.py` and the conversion have not run (no torch/GPU here). Run
+  `--dry-run` first.
+- HF vs llama-server rendering: run `check_template.py` before training (it assumes
+  llama-server's `/apply-template` accepts `tools`).
+- GPU memory at 16k tokens and the training time (estimate: 30 min–1.5 h).
+- Whether LoRA helps. The FP16 test baseline is 0.649 ± 0.113 official per-turn accuracy over
+  3 seeds; a gain smaller than that spread is not evidence.
+- That the merged model scores the same in F16 as in BF16: score the merged GGUF on the GPU
+  before using Pi time.
