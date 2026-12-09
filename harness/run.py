@@ -14,7 +14,8 @@ sessions.jsonl (one line per task). Summarise with `python -m harness.summarize 
 At the end, the run is scored with BFCL's official checker (harness.official_score):
 official_scores.jsonl (per task: session/turn results, expected tool calls matched, made with
 wrong arguments, missed, and extra calls) and bfcl_scores.json (run totals). The scores are
-also written to the log. Skip with --no-score.
+also written to the log. Skip with --no-score. With --teacher-forcing, each turn is scored
+on its own (see harness.official_score).
 """
 
 from __future__ import annotations
@@ -145,6 +146,9 @@ def main():
     ap.add_argument("--log-level", choices=["DEBUG","INFO","WARNING","ERROR"], default=os.environ.get("A1_LOG_LEVEL","INFO"))
     ap.add_argument("--log-file", help="default: <out>/harness.log; - disables file")
     ap.add_argument("--no-score", action="store_true", help="skip BFCL scoring at the end of the run")
+    ap.add_argument("--teacher-forcing", action="store_true",
+                    help="gap experiment: start every turn from BFCL's correct history and app state, "
+                         "and score each turn on its own (accuracy only)")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     # Qwen3's recommended sampling per mode (model card), used unless set explicitly
@@ -203,7 +207,8 @@ def main():
            "max_tokens": a.max_tokens, "seed": a.seed, "thinking": a.thinking == "on",
            "cache_prompt": a.cache_prompt, "system_prompt": a.system_prompt, "max_turns": a.max_turns,
            "output_filter": ({"max_items": a.filter_max_items, "max_chars": a.filter_max_chars}
-                             if a.filter_outputs else None)}
+                             if a.filter_outputs else None),
+           "teacher_forcing": a.teacher_forcing}
     meta = {
         "started": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "argv": sys.argv, "config": cfg,
         "classes": classes, "n_tools": len(bfcl.tools_for(classes)), "task_ids": ids,
