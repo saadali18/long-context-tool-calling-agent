@@ -6,6 +6,7 @@
 #   TAG=q4_0                short name used in folder names               (default f16)
 #   CACHE_ONLY=1            run only the prompt-caching sessions
 #   TASKS="100 104"         task ids                                       (default 100 104 132 143)
+#   FILTER=1                Task 7: add --filter-outputs; folder names get _filt
 # Detached:  nohup bash scripts/pi_cache_runs.sh > results/<name>.log 2>&1 < /dev/null & disown
 # Safe to restart: finished runs (with sessions.jsonl) are skipped.
 
@@ -42,8 +43,10 @@ run() {   # $1 = task id, $2 = run name, $3 = extra harness flags
   echo "$(date +%T) done $2"
 }
 
+FLT=""; SFX=""
+[ -n "$FILTER" ] && { FLT="--filter-outputs"; SFX="_filt"; }
 for T in $TASKS; do
-  [ -z "$CACHE_ONLY" ] && run $T pi_${TAG}_fa0_t2_think_${T}_cap500 ""
-  run $T pi_${TAG}_fa0_t2_cache_think_${T}_cap500 "--cache-prompt"
+  [ -z "$CACHE_ONLY" ] && run $T pi_${TAG}_fa0_t2_think_${T}_cap500${SFX} "$FLT"
+  run $T pi_${TAG}_fa0_t2_cache_think_${T}_cap500${SFX} "--cache-prompt $FLT"
 done
 echo "$(date +%T) ALL DONE ($TAG)"

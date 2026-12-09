@@ -12,6 +12,7 @@ on:
       - "data/long_tasks.jsonl"
       - "tests/test_long_task_split.py"
       - "tests/test_debug_logging.py"
+      - "tests/test_context_filter.py"
       - ".github/workflows/long-task-split-ci.yml"
 
 permissions:
@@ -32,6 +33,8 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_long_task_split.py' -v
       - name: Run debug logging privacy and function tests
         run: python -m unittest discover -s tests -p 'test_debug_logging.py' -v
+      - name: Run tool-output filter tests (Task 7)
+        run: python -m unittest discover -s tests -p 'test_context_filter.py' -v
       - name: Show held-out and development counts
         run: |
           python -m harness.task_split --which test | head -n 1

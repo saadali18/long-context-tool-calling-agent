@@ -9,6 +9,7 @@ import json
 import time
 
 from . import bfcl_env as env
+from .context_filter import FilterConfig, filter_output
 from .llm_client import LlamaServer, ServerError
 
 log = logging.getLogger(__name__)
@@ -31,6 +32,8 @@ def run_session(task: env.Task, bfcl: env.BFCL, server: LlamaServer, classes: li
     model_inst = bfcl.new_instances(classes, task.initial_config)
     gt_inst = bfcl.new_instances(classes, task.initial_config)
     model_owner, gt_owner = env.method_owner(model_inst), env.method_owner(gt_inst)
+    # Task 7 tool-output filter; cfg["output_filter"] is None (off) or {"max_items", "max_chars"}
+    out_filter = FilterConfig(**cfg["output_filter"]) if cfg.get("output_filter") else None
 
     messages = []
     if cfg.get("system_prompt") == "bfcl":
@@ -117,11 +120,13 @@ def run_session(task: env.Task, bfcl: env.BFCL, server: LlamaServer, classes: li
                 if v["well_formed"] and v["exists"]:
                     model_results_all.append(result)
                 turn_calls += 1
-                v.update(tool_ms=round(dt, 2), result_chars=len(result))
+                # Task 7: the model sees a shortened copy; scoring keeps the raw result above
+                shown = filter_output(result, out_filter)
+                v.update(tool_ms=round(dt, 2), result_chars=len(result), shown_chars=len(shown))
                 rec["calls"].append(v)
-                log.info("tool_finish task=%s turn=%d step=%d name=%s elapsed_ms=%.1f result_chars=%d",task.id,ti,step,fn.get("name"),dt,len(result))
+                log.info("tool_finish task=%s turn=%d step=%d name=%s elapsed_ms=%.1f result_chars=%d shown_chars=%d",task.id,ti,step,fn.get("name"),dt,len(result),len(shown))
                 messages.append({"role": "tool", "tool_call_id": tc.get("id") or f"call_{ti}_{step}_{k}",
-                                 "content": result})
+                                 "content": shown})
             rec["tool_ms"] = round(tool_ms, 2)
 
             if ttfc_ms is None and tool_calls:
