@@ -191,10 +191,15 @@ step_quantize() {
     log "low disk ($(free_gb "$WORK") GB): removing the base F16 GGUF for now"
     rm -f "$F16"
   fi
+  # The three 8 GB intermediates (merged HF folder, BF16 master, F16 for the imatrix) go to scratch ($WORK),
+  # only the final files to $OUT_DIR. Scratch paths are fixed first: in "A=x B=$A cmd" bash assigns left to
+  # right, so B would see the new A.
+  local scratch=$MODELS
   log "merge, BF16 master, traces imatrix recomputed on the merged model, whole model to Q4_K_M"
+  echo "  scratch: $scratch ($(free_gb "$scratch") GB free); outputs: $OUT_MODELS ($(free_gb "$OUT_MODELS") GB free)"
   (cd "$REPO" && CUDA_VISIBLE_DEVICES=0 ADAPTER="$adapter" NAME="$NAME" BASE="$BASE" PREFIX="$PREFIX" \
-     MASTER_TYPE=bf16 QUANTS=Q4_K_M IMATRIX_CALIB="$CALIB" MODELS="$OUT_MODELS" \
-     MASTER_DIR="$MODELS" MERGED_DIR="$MODELS/$PREFIX-$NAME-hf" QUANTIZE="$BIN/llama-quantize" \
+     MASTER_TYPE=bf16 QUANTS=Q4_K_M IMATRIX_CALIB="$CALIB" MASTER_DIR="$scratch" \
+     MERGED_DIR="$scratch/$PREFIX-$NAME-hf" MODELS="$OUT_MODELS" QUANTIZE="$BIN/llama-quantize" \
      IMATRIX_TOOL="$BIN/llama-imatrix" EXPECTED_COMMIT="${LLAMA_COMMIT:0:9}" CLEANUP=1 bash lora/convert_to_gguf.sh)
   log "for the Pi: $LORA_Q"
 }
