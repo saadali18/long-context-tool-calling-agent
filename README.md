@@ -162,6 +162,19 @@ Weight and KV-cache quantization run as one Kaggle job on branch `feature/quanti
 [quant/README.md](quant/README.md) (formats, own-trace vs generic importance matrix, mixed precision,
 KV-cache types, harness scores, and the Pi hand-off with `quant/pi_quant_bench.sh`).
 
+## Final status (10 Dec 2026)
+
+Final setup on the Pi: Qwen3-1.7B Q4_K_M + traces imatrix, llama.cpp `-t 2 -tb 4 -fa off`, prompt caching, tool-output filter.
+
+| What | Result | Where |
+|---|---|---|
+| Tool-output filter (Task 7), Q8_0, 4 tasks | 106.5 → 43.1 min (2.47×), same turns passed | `results/compare_filter_pi.md` |
+| Q8_0 → Q4_K_M + imatrix, both filtered, 4 tasks | 43.1 → 22.6 min (1.9×), same turns passed | `results/compare_q8_vs_imatrix_filter_pi.md` |
+| Final setup, 18 test tasks, seed 0 | 48/76 turns (63.2%), 5/18 sessions, 3.2 h, max context 6,359 tokens | `results/final_config_pi.md` |
+| Live demo (Task 8) | task 100, 2/2 turns, about 7 min | `docs/task8_demo.md`, `results/demo/demo_player.html` |
+
+Still to run (GPU, 3 seeds each): the final setup (`MODEL=<q4_k_m-traces.gguf> TAG=q4_k_m_traces bash scripts/gpu_filter_seeds.sh`), FP16 with the filter (`bash scripts/gpu_filter_seeds.sh`), and teacher forcing seed 2. Compare with `python3 -m harness.compare_runs`.
+
 ## Context management (Task 7)
 
 The `--filter-outputs` flag shortens long tool outputs before the model sees them; scoring still uses the raw output. Design, safety check and run commands: [docs/task7_tool_output_filter.md](docs/task7_tool_output_filter.md).
