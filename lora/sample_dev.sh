@@ -21,6 +21,9 @@ CTX=${CTX:-16384}
 OUT_ROOT=${OUT_ROOT:-results/lora_traces}
 SPLIT=${SPLIT:-splits/tasks_TradingBot_MessageAPI.json}
 EXTRA=${EXTRA:-data/long_tasks.jsonl}
+# Same harness setup as the final config: prompt caching + Task 7 tool-output filter.
+# FLAGS="" reproduces the older unfiltered setup.
+FLAGS=${FLAGS---cache-prompt --filter-outputs}
 
 [[ -x "$LLAMA_SERVER" ]] || { echo "llama-server not found at $LLAMA_SERVER (set LLAMA_SERVER=)" >&2; exit 1; }
 [[ -f "$MODEL" ]] || { echo "model not found: $MODEL" >&2; exit 1; }
@@ -48,7 +51,7 @@ for s in $SEEDS; do
   echo "[$(date +%T)] seed $s -> $out"
   python3 -m lora.collect_traces --bfcl-root "$BFCL" \
     --split "$SPLIT" --which trace --extra-tasks "$EXTRA" \
-    --server-url "http://127.0.0.1:$PORT" --thinking on --seed "$s" --out "$out"
+    --server-url "http://127.0.0.1:$PORT" --thinking on --seed "$s" $FLAGS --out "$out"
 done
 
-echo "[$(date +%T)] done. Next: python3 -m lora.build_sft_data $OUT_ROOT/seed* --split $SPLIT --extra-tasks $EXTRA --out data/lora"
+echo "[$(date +%T)] done. Next: python3 -m lora.build_sft_data $OUT_ROOT/seed* --split $SPLIT --out data/lora"

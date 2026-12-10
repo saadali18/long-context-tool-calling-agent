@@ -35,6 +35,11 @@ final model.
 
 ## Run it (GPU machine, from the repo root)
 
+Both `sample_dev.sh` and `eval.sh` run the harness with `--cache-prompt --filter-outputs` (the final
+setup since 10 Dec), so the model is trained on the same shortened tool outputs it sees in use, and
+the examples are much shorter. Set `FLAGS=""` for the older unfiltered setup. Compare base and LoRA
+with the same FLAGS.
+
 ```bash
 pip install -r lora/requirements.txt        # after a CUDA build of torch
 export BFCL=third_party/gorilla/berkeley-function-call-leaderboard
