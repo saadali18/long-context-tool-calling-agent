@@ -175,8 +175,8 @@ step_train() {
   (cd "$REPO" && python3 -m lora.train_lora --model "$BASE" --data "$DATA" --out "$RUN" --max-len "$MAX_LEN" \
      $TRAIN_ARGS --dry-run 2>&1 | tail -25)
   log "training -> $RUN (GPU 0)"
-  (cd "$REPO" && CUDA_VISIBLE_DEVICES=0 python3 -m lora.train_lora --model "$BASE" --data "$DATA" --out "$RUN" \
-     --max-len "$MAX_LEN" $TRAIN_ARGS)
+  (cd "$REPO" && CUDA_VISIBLE_DEVICES=0 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+     python3 -m lora.train_lora --model "$BASE" --data "$DATA" --out "$RUN" --max-len "$MAX_LEN" $TRAIN_ARGS)
 }
 
 step_quantize() {
