@@ -61,6 +61,16 @@ state, e.g. the watchlist), `/stats` (totals so far), `/reset`, `/quit`.
 back at the real speed in a terminal, with no Pi needed. For slides, a screen recording
 of the playback works as a video.
 
+To play a `script` recording in any browser (for the slides, or if the Pi fails on the day):
+
+```bash
+python3 scripts/typescript_to_cast.py results/demo/X.typescript results/demo/X.timing results/demo/X.cast
+python3 scripts/cast_to_html.py results/demo/X.cast results/demo/demo_player.html
+```
+
+`results/demo/demo_player.html` is the 10 Dec recording (task 100, Q4_K_M + imatrix, 2/2 PASS,
+7 minutes), with 1×/2×/4× speed and "skip long waits".
+
 ## Test without a model
 
 ```bash
