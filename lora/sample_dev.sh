@@ -24,13 +24,18 @@ EXTRA=${EXTRA:-data/long_tasks.jsonl}
 # Same harness setup as the final config: prompt caching + Task 7 tool-output filter.
 # FLAGS="" reproduces the older unfiltered setup.
 FLAGS=${FLAGS---cache-prompt --filter-outputs}
+# llama-server options of the final config: flash attention off (the "fa0" GPU runs, -fa off on the Pi).
+# --cache-ram 2048: llama-server's host-RAM prompt cache defaults to 8 GiB per server, which ran
+# servers out of memory in quant/. The slot's own KV cache still
+# serves prefix reuse, so outputs do not change (quant/pipeline.py).
+SERVER_ARGS=${SERVER_ARGS--fa off --cache-ram 2048}
 
 [[ -x "$LLAMA_SERVER" ]] || { echo "llama-server not found at $LLAMA_SERVER (set LLAMA_SERVER=)" >&2; exit 1; }
 [[ -f "$MODEL" ]] || { echo "model not found: $MODEL" >&2; exit 1; }
 mkdir -p "$OUT_ROOT"
 
-"$LLAMA_SERVER" -m "$MODEL" -c "$CTX" -ngl 99 --jinja -np 1 --host 127.0.0.1 --port "$PORT" \
-  > "$OUT_ROOT/server.log" 2>&1 &
+"$LLAMA_SERVER" -m "$MODEL" -c "$CTX" -ngl 99 --jinja -np 1 $SERVER_ARGS --host 127.0.0.1 --port "$PORT" \
+  > "$OUT_ROOT/server_$PORT.log" 2>&1 &
 SERVER_PID=$!
 trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
 

@@ -1,0 +1,218 @@
+#!/usr/bin/env bash
+# run_lora.sh - LoRA fine-tuning of Qwen3-4B, then the whole merged model quantized to Q4_K_M with a
+# traces imatrix: the format of the team's best GPU result (4B Q4_K_M + traces, filter + prompt caching,
+# 0.829 +- 0.013 official per-turn, feature/harness-bfcl-scoring). Runs on any Linux machine with one or
+# more CUDA GPUs. One step per call:
+#
+#   bash lora/run_lora.sh setup      every new session: packages, BFCL, llama.cpp, Qwen3-4B, self-tests
+#   bash lora/run_lora.sh traces     dev-split traces from the F16 model, one run per seed (resumable)
+#   bash lora/run_lora.sh data       training set (dev tasks only) + template check
+#   bash lora/run_lora.sh train      dry run, then LoRA training
+#   bash lora/run_lora.sh quantize   merge -> BF16 master -> traces imatrix on the merged model -> Q4_K_M
+#   bash lora/run_lora.sh score      optional: the LoRA Q4_K_M on the 18 test tasks, 3 seeds, same setup
+#                                    as the 0.829 base runs
+#
+# OUT_DIR: outputs to keep (traces, data, adapter, the final GGUF; a few GB). Finished work is skipped,
+#   so after an interruption run `setup` again, then the step you were on.
+# WORK: scratch that `setup` rebuilds (llama.cpp, Qwen3-4B in HF and F16 GGUF form): about 45 GB.
+set -euo pipefail
+
+REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+OUT_DIR=${OUT_DIR:-$REPO/outputs/lora}         # outputs/ is in .gitignore
+WORK=${WORK:-$REPO/outputs/lora_work}
+SEEDS=${SEEDS:-0 1 2 3}                        # trace seeds
+SCORE_SEEDS=${SCORE_SEEDS:-0 1 2}
+NAME=${NAME:-lora-r16}
+TRAIN_ARGS=${TRAIN_ARGS:---rank 16 --alpha 32 --lr 1e-4 --epochs 2 --grad-accum 8}
+MAX_LEN=${MAX_LEN:-8192}                       # with the filter, 4B contexts stay under ~7.1k tokens
+LLAMA_REPO=${LLAMA_REPO:-https://github.com/ggml-org/llama.cpp}
+LLAMA_COMMIT=${LLAMA_COMMIT:-efbf6e80a5c121584736b5face7cfced9da707dd}   # the Pi build (quant/config.py)
+BFCL_COMMIT=${BFCL_COMMIT:-6ea57973c7a6097fd7c5915698c54c17c5b1b6c8}    # harness/README.md
+MODEL_ID=Qwen/Qwen3-4B
+PREFIX=qwen3-4b
+
+LLAMA_DIR=$WORK/llama.cpp
+BIN=$WORK/bin
+MODELS=$WORK/models
+BASE=$MODELS/Qwen3-4B
+F16=$MODELS/$PREFIX-f16.gguf                   # collects the traces
+CALIB=$REPO/quant/artifacts/calib_traces.txt   # the team's traces calibration text (16 dev tasks)
+BFCL=$REPO/third_party/gorilla/berkeley-function-call-leaderboard
+TRACES=$OUT_DIR/results/lora_traces_$PREFIX
+DATA=$OUT_DIR/data/lora_$PREFIX
+RUN=$OUT_DIR/runs/$PREFIX-$NAME
+OUT_MODELS=$OUT_DIR/models
+LORA_Q=$OUT_MODELS/$PREFIX-$NAME-q4_k_m.gguf   # the file for the Pi
+SCORE_OUT=$OUT_DIR/results/lora_eval
+SPLIT=splits/tasks_TradingBot_MessageAPI.json
+NGPU=${NGPU:-$(nvidia-smi -L 2>/dev/null | grep -c '^GPU' || true)}
+
+export BFCL LLAMA_DIR
+log() { echo "[$(date +%T)] $*"; }
+need() { [[ -e "$1" ]] || { echo "missing $1: run '$2' first" >&2; exit 1; }; }
+free_gb() { df -BG --output=avail "$1" 2>/dev/null | tail -1 | tr -dc '0-9'; }
+
+start_server() {   # start_server <model> <port>: llama-server for the template check
+  "$BIN/llama-server" -m "$1" -c 16384 -ngl 99 --jinja -np 1 -fa off --cache-ram 2048 \
+    --host 127.0.0.1 --port "$2" > "$WORK/server_$2.log" 2>&1 &
+  SERVER_PID=$!
+  for _ in $(seq 1 300); do curl -sf "http://127.0.0.1:$2/health" >/dev/null && return 0; sleep 1; done
+  echo "llama-server did not start, see $WORK/server_$2.log" >&2; exit 1
+}
+
+run_lanes() {      # run_lanes "<seeds>" <function> [args]: one lane per GPU, seeds dealt out round-robin
+  local seeds=($1); shift
+  local n=$NGPU i j mine pids=() rc=0
+  (( n > ${#seeds[@]} )) && n=${#seeds[@]}
+  (( n < 1 )) && n=1
+  for ((i = 0; i < n; i++)); do
+    mine=""
+    for ((j = i; j < ${#seeds[@]}; j += n)); do mine+="${seeds[j]} "; done
+    ( set -o pipefail
+      export CUDA_VISIBLE_DEVICES=$i LANE_SEEDS="${mine% }" LANE_PORT=$((8081 + 2 * i))
+      "$@" 2>&1 | sed -u "s/^/[gpu$i] /" ) &
+    pids+=($!)
+  done
+  for p in "${pids[@]}"; do wait "$p" || rc=1; done
+  return $rc
+}
+
+step_setup() {
+  mkdir -p "$OUT_DIR" "$WORK" "$BIN" "$MODELS"
+  nvidia-smi --query-gpu=name,memory.total,compute_cap --format=csv,noheader
+  log "$NGPU GPU(s); model $MODEL_ID"
+  echo "  free disk: $WORK $(free_gb "$WORK") GB, $OUT_DIR $(free_gb "$OUT_DIR") GB"
+
+  log "python packages"
+  pip install -q "peft>=0.13" huggingface_hub
+  python3 - <<'EOF'
+import torch, transformers, peft
+v = tuple(int(x) for x in transformers.__version__.split(".")[:2])
+print(f"  torch {torch.__version__}, transformers {transformers.__version__}, peft {peft.__version__}")
+assert v >= (4, 51), "Qwen3 needs transformers >= 4.51"
+assert torch.cuda.is_available(), "no CUDA GPU found"
+EOF
+
+  log "BFCL at ${BFCL_COMMIT:0:9}, list cap"
+  if [[ ! -d "$REPO/third_party/gorilla/.git" ]]; then
+    git clone -q --filter=blob:none --sparse https://github.com/ShishirPatil/gorilla.git "$REPO/third_party/gorilla"
+    git -C "$REPO/third_party/gorilla" sparse-checkout set berkeley-function-call-leaderboard
+  fi
+  git -C "$REPO/third_party/gorilla" checkout -q "$BFCL_COMMIT"
+  (cd "$REPO" && python3 scripts/cap_long_context.py >/dev/null && python3 scripts/cap_long_context.py --status)
+
+  log "llama.cpp at ${LLAMA_COMMIT:0:9}"
+  [[ -d "$LLAMA_DIR/.git" ]] || git clone -q --filter=blob:none "$LLAMA_REPO" "$LLAMA_DIR"
+  git -C "$LLAMA_DIR" checkout -q "$LLAMA_COMMIT"
+  local arch gpu cache
+  arch=$(nvidia-smi --query-gpu=compute_cap --format=csv,noheader | head -1 | tr -d '.')
+  gpu=$(nvidia-smi --query-gpu=name --format=csv,noheader | head -1 | tr ' ' '_')
+  cache=$OUT_DIR/bin/${LLAMA_COMMIT:0:9}-$gpu
+  if [[ ! -x "$cache/llama-server" || ! -x "$cache/llama-quantize" || ! -x "$cache/llama-imatrix" ]]; then
+    log "building llama-server, llama-quantize, llama-imatrix for CUDA arch $arch (20-40 min, first time only)"
+    # flags as quant/pipeline.py (tested on T4s), plus static linking so the binaries can be cached
+    cmake -S "$LLAMA_DIR" -B "$LLAMA_DIR/build-cuda" -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES="$arch" \
+      -DCMAKE_BUILD_TYPE=Release -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_OPENSSL=OFF \
+      -DLLAMA_USE_PREBUILT_UI=OFF -DGGML_CUDA_NO_VMM=ON -DBUILD_SHARED_LIBS=OFF > "$WORK/cmake.log" 2>&1 \
+      || { tail -20 "$WORK/cmake.log"; exit 1; }
+    cmake --build "$LLAMA_DIR/build-cuda" --config Release -j "$(nproc)" \
+      --target llama-server llama-quantize llama-imatrix > "$WORK/build.log" 2>&1 \
+      || { tail -30 "$WORK/build.log"; exit 1; }
+    mkdir -p "$cache"
+    cp "$LLAMA_DIR"/build-cuda/bin/{llama-server,llama-quantize,llama-imatrix} "$cache/"
+  fi
+  for t in llama-server llama-quantize llama-imatrix; do ln -sf "$cache/$t" "$BIN/$t"; done
+  "$BIN/llama-server" --version 2>&1 | grep -m1 version
+
+  log "Qwen3-4B on $MODELS"
+  [[ -f "$BASE/config.json" ]] || python3 -c "from huggingface_hub import snapshot_download as d; d('$MODEL_ID', local_dir='$BASE')" >/dev/null
+  [[ -f "$F16" ]] || python3 "$LLAMA_DIR/convert_hf_to_gguf.py" "$BASE" --outtype f16 --outfile "$F16" \
+    > "$WORK/convert_f16.log" 2>&1 || { tail -5 "$WORK/convert_f16.log"; exit 1; }
+  echo "  free disk after setup: $WORK $(free_gb "$WORK") GB"
+
+  log "self-tests (no model)"
+  (cd "$REPO" && BFCL_ROOT="$BFCL" bash tests/run_mock_tests.sh > "$WORK/mock_tests.log" 2>&1) \
+    && echo "  harness mock tests: passed" || { echo "  harness mock tests FAILED:"; tail -20 "$WORK/mock_tests.log"; exit 1; }
+  (cd "$REPO" && python3 -m unittest tests/test_lora_data.py 2>&1 | tail -1)
+  log "setup done"
+}
+
+lane_traces() {
+  cd "$REPO" && MODEL="$F16" LLAMA_SERVER="$BIN/llama-server" OUT_ROOT="$TRACES" SEEDS="$LANE_SEEDS" \
+    PORT="$LANE_PORT" bash lora/sample_dev.sh
+}
+
+step_traces() {
+  need "$F16" setup
+  log "traces: seeds $SEEDS -> $TRACES on $NGPU GPU(s) (finished seeds are skipped)"
+  run_lanes "$SEEDS" lane_traces
+}
+
+step_data() {
+  need "$F16" setup
+  ls -d "$TRACES"/seed[0-9]* >/dev/null 2>&1 || { echo "no traces in $TRACES: run 'traces' first" >&2; exit 1; }
+  log "training set -> $DATA"
+  (cd "$REPO" && python3 -m lora.build_sft_data $(ls -d "$TRACES"/seed[0-9]* | grep -v '\.partial\.') \
+     --model-match "$PREFIX" --split "$SPLIT" --out "$DATA")
+  log "template check: training text vs llama-server's"
+  start_server "$F16" 8091
+  (cd "$REPO" && python3 -m lora.check_template --model "$BASE" --data "$DATA/train.jsonl" \
+     --server-url http://127.0.0.1:8091 -n 5) || { kill $SERVER_PID; exit 1; }
+  kill $SERVER_PID
+}
+
+step_train() {
+  need "$DATA/train.jsonl" data
+  need "$BASE/config.json" setup
+  log "dry run (renders and tokenizes every example)"
+  (cd "$REPO" && python3 -m lora.train_lora --model "$BASE" --data "$DATA" --out "$RUN" --max-len "$MAX_LEN" \
+     $TRAIN_ARGS --dry-run 2>&1 | tail -25)
+  log "training -> $RUN (GPU 0)"
+  (cd "$REPO" && CUDA_VISIBLE_DEVICES=0 python3 -m lora.train_lora --model "$BASE" --data "$DATA" --out "$RUN" \
+     --max-len "$MAX_LEN" $TRAIN_ARGS)
+}
+
+step_quantize() {
+  local adapter=$RUN/adapter_best
+  [[ -d "$adapter" ]] || adapter=$RUN/adapter
+  need "$adapter" train
+  need "$BASE/config.json" setup
+  mkdir -p "$OUT_MODELS"
+  # three 8 GB copies exist at once (merged HF, BF16 master, F16 for the imatrix); the base F16 is not
+  # needed here and `setup` rebuilds it if traces or data are run again
+  if [[ -f "$F16" && $(free_gb "$WORK") -lt 30 ]]; then
+    log "low disk ($(free_gb "$WORK") GB): removing the base F16 GGUF for now"
+    rm -f "$F16"
+  fi
+  log "merge, BF16 master, traces imatrix recomputed on the merged model, whole model to Q4_K_M"
+  (cd "$REPO" && CUDA_VISIBLE_DEVICES=0 ADAPTER="$adapter" NAME="$NAME" BASE="$BASE" PREFIX="$PREFIX" \
+     MASTER_TYPE=bf16 QUANTS=Q4_K_M IMATRIX_CALIB="$CALIB" MODELS="$OUT_MODELS" \
+     MASTER_DIR="$MODELS" MERGED_DIR="$MODELS/$PREFIX-$NAME-hf" QUANTIZE="$BIN/llama-quantize" \
+     IMATRIX_TOOL="$BIN/llama-imatrix" EXPECTED_COMMIT="${LLAMA_COMMIT:0:9}" CLEANUP=1 bash lora/convert_to_gguf.sh)
+  log "for the Pi: $LORA_Q"
+}
+
+lane_score() {
+  cd "$REPO" && LLAMA_SERVER="$BIN/llama-server" OUT_ROOT="$SCORE_OUT" SEEDS="$LANE_SEEDS" PORT="$LANE_PORT" \
+    WHICH=test MODEL="$LORA_Q" NAME="gpu_${PREFIX}_q4_k_m_traces_${NAME}_filt" bash lora/eval.sh
+}
+
+step_score() {
+  need "$LORA_Q" quantize
+  need "$BIN/llama-server" setup
+  log "LoRA Q4_K_M on the test split, seeds $SCORE_SEEDS (filter + prompt caching, -fa off)"
+  run_lanes "$SCORE_SEEDS" lane_score
+  (cd "$REPO" && python3 -m lora.compare "$SCORE_OUT"/gpu_${PREFIX}_q4_k_m_traces_${NAME}_filt_test_seed*)
+  echo "Compare with base 4B Q4_K_M + traces, same setup: 0.829 +- 0.013 official per-turn, 0.556 sessions"
+  echo "(results/gpu_4b_q4_k_m_traces_fa0_cache_think_18_tasks_filt_seed*, feature/harness-bfcl-scoring)."
+}
+
+case "${1:-}" in
+  setup)    step_setup ;;
+  traces)   step_traces ;;
+  data)     step_data ;;
+  train)    step_train ;;
+  quantize) step_quantize ;;
+  score)    step_score ;;
+  *) sed -n '2,19p' "$0"; exit 1 ;;
+esac

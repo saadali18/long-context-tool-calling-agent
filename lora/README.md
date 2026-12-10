@@ -111,13 +111,32 @@ MODEL=~/models/qwen3-4b-lora-r16-q8_0.gguf NAME=qwen3-4b_q8_0_lora-r16 WHICH=val
 - **Baseline:** 4B so far has one seed, Q8_0 on a host CPU: 0.787 official per-turn accuracy,
   3/18 sessions. Score the base model over 3 seeds in the chosen format before comparing.
 
-## On Google Colab
+## Qwen3-4B: fine-tune, then the whole model to Q4_K_M + traces imatrix (`run_lora.sh`)
 
-The Colab notebook (`colab_lora.ipynb`) is kept out of the repo: upload it to Colab (File > Upload
-notebook) and set `MODEL_SIZE` ("4B" or "1.7B"). It clones this branch, so push the scripts first. It builds llama.cpp with CUDA, rebuilds the base model on the
-Colab disk, and keeps traces, data, adapters and results on Google Drive so every step can resume
-after a disconnect. An L4 or A100 runtime is best (and needed to train 4B); on a T4 `train_lora.py` uses fp16 with loss
-scaling automatically (`--dtype auto`).
+The model to beat is base Qwen3-4B Q4_K_M + traces imatrix with the tool-output filter and prompt caching:
+0.829 +- 0.013 official per-turn accuracy and 0.556 sessions passed on the test split, 3 seeds, GPU
+(`results/gpu_4b_q4_k_m_traces_fa0_cache_think_18_tasks_filt_seed*`, branch `feature/harness-bfcl-scoring`).
+`lora/run_lora.sh` trains a LoRA on Qwen3-4B and produces the same format, so the two compare directly:
+
+```bash
+bash lora/run_lora.sh setup      # every session: BFCL, llama.cpp efbf6e80a (CUDA), Qwen3-4B (HF + F16 GGUF), self-tests
+bash lora/run_lora.sh traces     # dev split, F16 model, filter + prompt caching, seeds 0-3 (resumable)
+bash lora/run_lora.sh data       # training set (dev tasks only, leak and model checks), template check
+bash lora/run_lora.sh train      # dry run, then LoRA training (rank 16, BF16 weights frozen)
+bash lora/run_lora.sh quantize   # merge -> BF16 master -> traces imatrix recomputed on the merged model
+                                 # (quant/ settings: calib_traces.txt, 400 x 512) -> whole model Q4_K_M
+bash lora/run_lora.sh score      # optional: the LoRA model on the 18 test tasks, 3 seeds, same setup as the base
+```
+
+The file for the Pi is `$OUT_DIR/models/qwen3-4b-lora-r16-q4_k_m.gguf`. Q4_K_M keeps parts of `attn_v` and
+`ffn_down` at 6-bit by design, as in the base model's file; no other mixed-precision recipe is applied.
+
+Settings are environment variables: `OUT_DIR` (outputs to keep, default `outputs/lora`), `WORK` (scratch,
+default `outputs/lora_work`, about 45 GB), `SEEDS`, `SCORE_SEEDS`, `NAME`, `TRAIN_ARGS`, `MAX_LEN` (default
+8192: with the filter, 4B contexts stayed under about 7.1k tokens). Finished seeds and files are skipped, so
+after an interruption run `setup` again and continue with the step you were on. llama-server runs with
+`-fa off` and `--cache-ram 2048` (its default 8 GiB host-RAM prompt cache per server ran servers out of
+memory in quant/). With 2 or more GPUs, `traces` and `score` run one llama-server per GPU.
 
 ## Starting settings and how to change them
 
