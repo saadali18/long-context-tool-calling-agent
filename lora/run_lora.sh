@@ -85,6 +85,11 @@ step_setup() {
 
   log "python packages"
   pip install -q "peft>=0.13" huggingface_hub
+  # peft raises (instead of skipping) when an old torchao is installed; torchao is not used here
+  if ! python3 -c "from peft.import_utils import is_torchao_available as f; f()" >/dev/null 2>&1; then
+    log "removing an installed torchao version that peft rejects (not used by this pipeline)"
+    pip uninstall -y -q torchao
+  fi
   python3 - <<'EOF'
 import torch, transformers, peft
 v = tuple(int(x) for x in transformers.__version__.split(".")[:2])
@@ -133,7 +138,9 @@ EOF
   log "self-tests (no model)"
   (cd "$REPO" && BFCL_ROOT="$BFCL" bash tests/run_mock_tests.sh > "$WORK/mock_tests.log" 2>&1) \
     && echo "  harness mock tests: passed" || { echo "  harness mock tests FAILED:"; tail -20 "$WORK/mock_tests.log"; exit 1; }
-  (cd "$REPO" && python3 -m unittest tests/test_lora_data.py 2>&1 | tail -1)
+  # discover inside tests/: some Python setups have another package named "tests" installed, which hides
+  # this repo's tests/ folder (it has no __init__.py) from "python3 -m unittest tests/test_lora_data.py"
+  (cd "$REPO" && python3 -m unittest discover -s tests -p test_lora_data.py 2>&1 | tail -1)
   log "setup done"
 }
 
