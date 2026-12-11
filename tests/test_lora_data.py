@@ -265,5 +265,61 @@ class ProbeTest(unittest.TestCase):
         self.assertEqual(grade({"content": "Which one?"}, nx)[0], "no_call")
         self.assertEqual(grade({"content": "<tool_call>{"}, nx)[0], "invalid")
 
+
+class DecisionDataTest(unittest.TestCase):
+    def setUp(self):
+        from lora import build_decision_data as D
+        self.D = D
+        self.split = {"classes": ["TradingBot"], "test": ["T1"], "trace": [f"D{i}" for i in range(10)],
+                      "extra_test": [], "extra_trace": [], "val_tasks": ["D0"]}
+        right = lambda n: {"content": "", "reasoning_content": "fetch it",
+                           "tool_calls": [{"function": {"name": n, "arguments": '{"order_id": 1}'}}]}
+        self.points, self.samples = [], []
+        for i in range(10):
+            for seed in range(2):
+                kind = "no_call" if i < 7 else "wrong_args"
+                self.points.append({"task": f"D{i}", "turn": 1, "step": 0, "seed": seed, "kind": kind,
+                                    "tools": [], "messages": [{"role": "user", "content": "q"}]})
+                for j in range(8):
+                    g = "right" if j < 3 else "no_call"
+                    self.samples.append({"task": f"D{i}", "turn": 1, "seed": seed, "sample": j, "grade": g,
+                                         "finish_reason": "stop", "response": right("get_order_details")})
+        self.normal = [{"id": f"n{i}", "task": f"D{i % 10}", "messages": [], "tools": []} for i in range(100)]
+
+    def build(self, **kw):
+        args = dict(per_point=2, per_task=6, per_kind=None, holdout_frac=0.2, normal_ratio=1.0, seed=624)
+        args.update(kw)
+        return self.D.build(self.split, self.points, self.samples, self.normal, **args)
+
+    def test_held_out_by_task(self):
+        train, val, held, m = self.build()
+        held_tasks = set(m["held_out_tasks"])
+        self.assertIn("D0", held_tasks)                       # the split's val task
+        self.assertEqual(len(held_tasks), 1 + round(0.2 * 9))
+        self.assertFalse({e["task"] for e in train} & held_tasks)
+        self.assertEqual({e["task"] for e in val}, held_tasks)
+        self.assertEqual({p["task"] for p in held}, held_tasks)
+        dec = [e for e in train if e["id"].startswith("decision:")]
+        self.assertEqual(len(dec), 2 * 2 * (10 - len(held_tasks)))   # 2 points x 2 answers per task
+        self.assertEqual(len(train) - len(dec), len(dec))           # normal_ratio 1.0
+        self.assertEqual(dec[0]["messages"][-1]["role"], "assistant")
+        self.assertEqual(dec[0]["messages"][-1]["tool_calls"][0]["function"]["name"], "get_order_details")
+
+    def test_caps_by_kind_and_task(self):
+        train, *_ , m = self.build(per_kind=5, per_task=1)
+        self.assertTrue(all(v <= 5 for v in m["train_by_kind"].values()))
+        self.assertTrue(all(v <= 1 for v in m["train_by_task"].values()))
+
+    def test_refuses_test_tasks(self):
+        self.points.append(dict(self.points[0], task="T1"))
+        with self.assertRaises(B.LeakError):
+            self.build()
+
+    def test_only_parsed_right_answers(self):
+        for s in self.samples:
+            s["response"]["tool_calls"][0]["function"]["arguments"] = "{bad"
+        train, val, *_ = self.build(normal_ratio=0)
+        self.assertEqual((train, val), ([], []))
+
 if __name__ == "__main__":
     unittest.main()

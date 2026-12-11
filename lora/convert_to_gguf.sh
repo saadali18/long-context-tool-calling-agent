@@ -132,7 +132,9 @@ ls -l "${outputs[@]}"
 if [[ "$CLEANUP" == 1 ]]; then   # keep the quantized files, adapter, imatrix and checksums
   rm -rf "$merged_hf"
   [[ -n "$QUANTS" ]] && rm -f "$master"
-  [[ -n "${imat_model:-}" && "${imat_model:-}" != "$master" ]] && rm -f "$imat_model"
+  if [[ -n "${imat_model:-}" && "${imat_model:-}" != "$master" && "${KEEP_F16:-0}" != 1 ]]; then
+    rm -f "$imat_model"           # KEEP_F16=1 keeps the merged F16 (e.g. to probe the fine-tuned model)
+  fi
   echo "cleaned up intermediates"
 fi
 echo "Next: score on the GPU (lora/eval.sh) against the base model in the SAME format, then the Pi."

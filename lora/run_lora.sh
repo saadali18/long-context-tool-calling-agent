@@ -53,6 +53,7 @@ DATA=$OUT_DIR/data/lora_$PREFIX
 POOL_SPLIT=$OUT_DIR/data/pool_split_$PREFIX.json
 POOL_TRACES=$OUT_DIR/results/lora_traces_pool_$PREFIX
 [[ $POOL == 1 ]] && DATA=$OUT_DIR/data/lora_pool_$PREFIX
+DATA=${DATA_DIR:-$DATA}                         # DATA_DIR: train on another data folder (e.g. build_decision_data)
 RUN=$OUT_DIR/runs/$PREFIX-$NAME
 OUT_MODELS=$OUT_DIR/models
 LORA_Q=$OUT_MODELS/$PREFIX-$NAME-q4_k_m.gguf   # the file for the Pi
@@ -237,8 +238,11 @@ step_quantize() {
   (cd "$REPO" && CUDA_VISIBLE_DEVICES=0 ADAPTER="$adapter" NAME="$NAME" BASE="$BASE" PREFIX="$PREFIX" \
      MASTER_TYPE=bf16 QUANTS=Q4_K_M IMATRIX_CALIB="$CALIB" MASTER_DIR="$scratch" \
      MERGED_DIR="$scratch/$PREFIX-$NAME-hf" MODELS="$OUT_MODELS" QUANTIZE="$BIN/llama-quantize" \
-     IMATRIX_TOOL="$BIN/llama-imatrix" EXPECTED_COMMIT="${LLAMA_COMMIT:0:9}" CLEANUP=1 bash lora/convert_to_gguf.sh)
+     IMATRIX_TOOL="$BIN/llama-imatrix" EXPECTED_COMMIT="${LLAMA_COMMIT:0:9}" CLEANUP=1 KEEP_F16="${KEEP_F16:-0}" \
+     bash lora/convert_to_gguf.sh)
   log "for the Pi: $LORA_Q"
+  [[ ${KEEP_F16:-0} == 1 ]] && log "merged F16 kept for probing: $MODELS/$PREFIX-$NAME-f16.gguf"
+  return 0
 }
 
 lane_score() {

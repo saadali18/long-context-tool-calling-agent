@@ -198,3 +198,15 @@ failure in the session, at the first step where the model left the expected call
 request from `transcripts.jsonl`. `probe.sh` sends each point K times to a model and grades the first
 action: right (the expected next call), lookup (another read call), wrong, no_call or invalid. `report`
 compares models. It looks at the first action only, not at whether the turn would then pass.
+
+### Training on the issues (`lora/build_decision_data.py`)
+
+Builds a training set from the right answers the probe found at failure points, gathered from as many
+dev tasks as possible (our dev split and the extra BFCL tasks of `make_pool_split.py`). It balances by
+issue, not by task: at most `--per-point` answers per point, `--per-task` per task and `--per-kind`
+per kind of mistake. Whole tasks are held out (the split's 3 val tasks plus `--holdout-frac` of the
+others): their points go to `val.jsonl`, so the validation loss measures the decision on tasks never
+trained on, and to `probe_heldout.jsonl`, to probe each issue before and after training. Normal
+examples from `build_sft_data` are mixed in (`--normal-ratio`) so the model doesn't start making calls
+where none are needed. Train on it with `DATA_DIR=<folder> NAME=<name> bash lora/run_lora.sh train`;
+`KEEP_F16=1` on `quantize` keeps the merged F16 for the probe.
