@@ -12,6 +12,12 @@
 #   bash lora/run_lora.sh score      optional: the LoRA Q4_K_M on the 18 test tasks, 3 seeds, same setup
 #                                    as the 0.829 base runs
 #
+# POOL=1 (before every step): more training tasks. `traces` also runs the 44 other BFCL long-context
+#   tasks that use TradingBot or MessageAPI (POOL_ALL=1: all 167 non-split tasks; never a test task),
+#   `data` trains on those plus our dev tasks, keeping 1 version of turns the model always passes
+#   (EASY_MAX) and up to 4 of the others. Validation stays on the same 3 dev tasks. Outputs get the
+#   name lora-r16-pool, so the first run's files are kept. Example: POOL=1 bash lora/run_lora.sh traces
+#
 # OUT_DIR: outputs to keep (traces, data, adapter, the final GGUF; a few GB). Finished work is skipped,
 #   so after an interruption run `setup` again, then the step you were on.
 # WORK: scratch that `setup` rebuilds (llama.cpp, Qwen3-4B in HF and F16 GGUF form): about 45 GB.
@@ -22,7 +28,11 @@ OUT_DIR=${OUT_DIR:-$REPO/outputs/lora}         # outputs/ is in .gitignore
 WORK=${WORK:-$REPO/outputs/lora_work}
 SEEDS=${SEEDS:-0 1 2 3}                        # trace seeds
 SCORE_SEEDS=${SCORE_SEEDS:-0 1 2}
-NAME=${NAME:-lora-r16}
+POOL=${POOL:-0}
+POOL_ALL=${POOL_ALL:-0}
+POOL_SEEDS=${POOL_SEEDS:-$SEEDS}
+EASY_MAX=${EASY_MAX:-1}
+if [[ $POOL == 1 ]]; then NAME=${NAME:-lora-r16-pool}; else NAME=${NAME:-lora-r16}; fi
 TRAIN_ARGS=${TRAIN_ARGS:---rank 16 --alpha 32 --lr 1e-4 --epochs 2 --grad-accum 8}
 MAX_LEN=${MAX_LEN:-8192}                       # with the filter, 4B contexts stay under ~7.1k tokens
 LLAMA_REPO=${LLAMA_REPO:-https://github.com/ggml-org/llama.cpp}
@@ -40,6 +50,9 @@ CALIB=$REPO/quant/artifacts/calib_traces.txt   # the team's traces calibration t
 BFCL=$REPO/third_party/gorilla/berkeley-function-call-leaderboard
 TRACES=$OUT_DIR/results/lora_traces_$PREFIX
 DATA=$OUT_DIR/data/lora_$PREFIX
+POOL_SPLIT=$OUT_DIR/data/pool_split_$PREFIX.json
+POOL_TRACES=$OUT_DIR/results/lora_traces_pool_$PREFIX
+[[ $POOL == 1 ]] && DATA=$OUT_DIR/data/lora_pool_$PREFIX
 RUN=$OUT_DIR/runs/$PREFIX-$NAME
 OUT_MODELS=$OUT_DIR/models
 LORA_Q=$OUT_MODELS/$PREFIX-$NAME-q4_k_m.gguf   # the file for the Pi
@@ -149,18 +162,42 @@ lane_traces() {
     PORT="$LANE_PORT" bash lora/sample_dev.sh
 }
 
+lane_pool_traces() {
+  cd "$REPO" && MODEL="$F16" LLAMA_SERVER="$BIN/llama-server" OUT_ROOT="$POOL_TRACES" SEEDS="$LANE_SEEDS" \
+    PORT="$LANE_PORT" SPLIT="$POOL_SPLIT" EXTRA="" CLASSES="$POOL_CLASSES" bash lora/sample_dev.sh
+}
+
 step_traces() {
   need "$F16" setup
   log "traces: seeds $SEEDS -> $TRACES on $NGPU GPU(s) (finished seeds are skipped)"
   run_lanes "$SEEDS" lane_traces
+  [[ $POOL == 1 ]] || return 0
+  if [[ ! -f "$POOL_SPLIT" ]]; then
+    (cd "$REPO" && python3 -m lora.make_pool_split --bfcl-root "$BFCL" --split "$SPLIT" --out "$POOL_SPLIT" \
+       $([[ $POOL_ALL == 1 ]] && echo --all))
+  fi
+  POOL_CLASSES=$(python3 -c "import json,sys; print(','.join(json.load(open(sys.argv[1]))['classes']))" "$POOL_SPLIT")
+  export POOL_CLASSES
+  log "extra-task traces: $(python3 -c "import json,sys; print(len(json.load(open(sys.argv[1]))['trace']))" \
+    "$POOL_SPLIT") tasks, seeds $POOL_SEEDS -> $POOL_TRACES (finished seeds are skipped)"
+  run_lanes "$POOL_SEEDS" lane_pool_traces
 }
 
 step_data() {
   need "$F16" setup
   ls -d "$TRACES"/seed[0-9]* >/dev/null 2>&1 || { echo "no traces in $TRACES: run 'traces' first" >&2; exit 1; }
   log "training set -> $DATA"
+  if [[ $POOL == 1 ]]; then
+    need "$POOL_SPLIT" "POOL=1 traces"
+    ls -d "$POOL_TRACES"/seed[0-9]* >/dev/null 2>&1 || { echo "no traces in $POOL_TRACES: run 'POOL=1 ... traces'" >&2; exit 1; }
+    (cd "$REPO" && python3 -m lora.build_sft_data \
+       $(ls -d "$TRACES"/seed[0-9]* "$POOL_TRACES"/seed[0-9]* | grep -v '\.partial\.') \
+       --model-match "$PREFIX" --split "$POOL_SPLIT" --easy-max "$EASY_MAX" --out "$DATA")
+    python3 -c "import json,sys; m=json.load(open(sys.argv[1])); print('  examples', m['examples'], 'approx tokens', m['approx_tokens'])" "$DATA/manifest.json"
+  else
   (cd "$REPO" && python3 -m lora.build_sft_data $(ls -d "$TRACES"/seed[0-9]* | grep -v '\.partial\.') \
      --model-match "$PREFIX" --split "$SPLIT" --out "$DATA")
+  fi
   log "template check: training text vs llama-server's"
   start_server "$F16" 8091
   (cd "$REPO" && python3 -m lora.check_template --model "$BASE" --data "$DATA/train.jsonl" \

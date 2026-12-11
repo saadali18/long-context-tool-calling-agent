@@ -82,7 +82,7 @@ class BuildTests(unittest.TestCase):
                                     out=str(self.root / "out"), val_tasks=kw.get("val_tasks"),
                                     n_val=kw.get("n_val", 1), max_per_turn=kw.get("max_per_turn", 4),
                                     max_chars=0, seed=1, model_match=kw.get("model_match"),
-                                    allow_mixed_models=False)
+                                    allow_mixed_models=False, easy_max=kw.get("easy_max"))
         m = B.build(args)
         read = lambda p: [json.loads(x) for x in (self.root / "out" / p).read_text().splitlines()]  # noqa: E731
         return m, read("train.jsonl"), read("val.jsonl")
@@ -156,6 +156,35 @@ class BuildTests(unittest.TestCase):
         m, train, _ = self.build(runs, val_tasks="D2", max_per_turn=2)
         self.assertEqual(len(train), 4)          # 2 samples x 2 requests
 
+    def test_easy_turns_keep_fewer_copies(self):
+        ok = [(True, [("tool_calls", True), (None, True)])]
+        bad = [(False, [("tool_calls", True), (None, True)])]
+        runs = [make_run(self.root, f"seed{i}", {"D1": ok, "D3": ok if i < 2 else bad}) for i in range(4)]
+        m, train, _ = self.build(runs, val_tasks="D2", max_per_turn=4, easy_max=1)
+        per = {t: sum(1 for e in train if e["task"] == t) for t in ("D1", "D3")}
+        self.assertEqual(per, {"D1": 2, "D3": 4})   # D1 passed 4/4 -> 1 version; D3 2/4 -> both kept
+        self.assertEqual((m["examples"]["easy_turns"], m["examples"]["hard_turns"]), (1, 1))
+
+    def test_pool_split(self):
+        from lora.make_pool_split import pool_split
+        base = {"classes": ["TradingBot", "MessageAPI"], "test": ["x_1", "x_2"], "trace": ["x_3", "x_4", "x_5"],
+                "extra_test": ["a1_long_context_1"], "extra_trace": ["a1_long_context_5"]}
+        tasks = {"x_1": ["TradingBot"], "x_2": ["MessageAPI"], "x_3": ["TradingBot"], "x_4": ["MessageAPI"],
+                 "x_5": ["TradingBot"], "x_6": ["MessageAPI", "TravelAPI"], "x_7": ["VehicleControlAPI"],
+                 "x_8": ["TicketAPI", "TradingBot"]}
+        sp = pool_split(base, tasks, take_all=False, n_val=2, seed=624)
+        self.assertEqual(sp["trace"], ["x_6", "x_8"])
+        self.assertEqual(sp["classes"], ["TradingBot", "MessageAPI", "TicketAPI", "TravelAPI"])
+        self.assertEqual(pool_split(base, tasks, True, 2, 624)["trace"], ["x_6", "x_7", "x_8"])
+        self.assertEqual(sp["val_tasks"], sorted(B.random.Random(624).sample(["x_3", "x_4", "x_5"], 2)))
+        dev, test = B.split_ids(sp)
+        self.assertEqual(dev, {"x_3", "x_4", "x_5", "x_6", "x_8", "a1_long_context_5"})
+        self.assertEqual(test, {"x_1", "x_2", "a1_long_context_1"})
+        # the harness runs only the extra tasks for --which trace, and refuses nothing else
+        from harness.task_split import select_task_ids
+        self.assertEqual(select_task_ids(sp, "trace"), ["x_6", "x_8"])
+        self.assertEqual(select_task_ids(sp, "test"), ["x_1", "x_2"])
+
 
 try:
     import jinja2
@@ -207,6 +236,34 @@ class TemplateTests(unittest.TestCase):
         self.assertEqual(tail, '<think>\nNeed the tool.\n</think>\n\n<tool_call>\n{"name": "get_stock_info", '
                                '"arguments": {"symbol": "NVDA"}}\n</tool_call><|im_end|>\n')
 
+
+
+class ProbeTest(unittest.TestCase):
+    def test_decision_step(self):
+        from lora.probe_decisions import decision_step
+        ok = lambda n, **a: {"name": n, "args": a, "well_formed": True, "exists": True}
+        exp = ["get_order_details(order_id=12446)"]
+        # read first, then answers without the call: the decision is the answering step
+        steps = [{"step": 0, "calls": [ok("get_order_history")]}, {"step": 1, "calls": []}]
+        self.assertEqual(decision_step(exp, steps), (1, exp[0], "no_call"))
+        self.assertEqual(decision_step(exp, [{"step": 0, "calls": [ok("get_order_details", order_id=1)]}]),
+                         (0, exp[0], "wrong_args"))
+        exp2 = ["get_account_info()", "withdraw_funds(amount=500)"]
+        self.assertEqual(decision_step(exp2, [{"step": 0, "calls": [ok("withdraw_funds", amount=500.0)]}]),
+                         (0, exp2[0], "skipped"))
+        done = [{"step": 0, "calls": [ok("get_account_info")]}, {"step": 1, "calls": [ok("withdraw_funds", amount=500)]},
+                {"step": 2, "calls": []}]
+        self.assertIsNone(decision_step(exp2, done))
+
+    def test_grade(self):
+        from lora.probe_decisions import grade
+        call = lambda n, a: {"tool_calls": [{"function": {"name": n, "arguments": json.dumps(a)}}]}
+        nx = "remove_stock_from_watchlist(symbol='ZETA')"
+        self.assertEqual(grade(call("remove_stock_from_watchlist", {"symbol": "ZETA"}), nx)[0], "right")
+        self.assertEqual(grade(call("remove_stock_from_watchlist", {"symbol": "Zeta Corp"}), nx)[0], "wrong")
+        self.assertEqual(grade(call("get_symbol_by_name", {"name": "Zeta Corp"}), nx)[0], "lookup")
+        self.assertEqual(grade({"content": "Which one?"}, nx)[0], "no_call")
+        self.assertEqual(grade({"content": "<tool_call>{"}, nx)[0], "invalid")
 
 if __name__ == "__main__":
     unittest.main()

@@ -138,6 +138,27 @@ after an interruption run `setup` again and continue with the step you were on. 
 `-fa off` and `--cache-ram 2048` (its default 8 GiB host-RAM prompt cache per server ran servers out of
 memory in quant/). With 2 or more GPUs, `traces` and `score` run one llama-server per GPU.
 
+### Second run: more training tasks (`POOL=1`)
+
+The first LoRA (`lora-r16`, 21 dev tasks) scored about the same as the base model. Its data are the
+model's own correct answers, so turns it rarely gets right give it little to learn from. `POOL=1` adds
+the BFCL long-context tasks that are in neither our test nor our dev split: by default the 44 that use
+TradingBot or MessageAPI together with one other tool class (`POOL_ALL=1`: all 167). They are other
+scenarios, so the test set stays untouched (`lora/make_pool_split.py`; the leak check still refuses any
+test task). Turns the model passed in every seed keep 1 version (`EASY_MAX=1`), the others up to 4, so
+harder turns weigh more. Validation uses the same 3 dev tasks as the first run.
+
+```bash
+POOL=1 bash lora/run_lora.sh traces     # the first run's traces are reused; then the extra tasks
+POOL=1 bash lora/run_lora.sh data
+POOL=1 bash lora/run_lora.sh train
+POOL=1 bash lora/run_lora.sh quantize   # -> $OUT_DIR/models/qwen3-4b-lora-r16-pool-q4_k_m.gguf
+POOL=1 bash lora/run_lora.sh score
+```
+
+Outputs are named `lora-r16-pool`, so the first run's files are kept. `POOL_SEEDS` sets the seeds for the
+extra tasks (default: `SEEDS`).
+
 ## Starting settings and how to change them
 
 - `--rank 16 --alpha 32 --lr 1e-4 --epochs 2 --grad-accum 8`, all 7 projection layers. With
@@ -168,3 +189,12 @@ Not verified yet, check on the GPU machine:
   3 seeds; a gain smaller than that spread is not evidence.
 - That the merged model scores the same in F16 as in BF16: score the merged GGUF on the GPU
   before using Pi time.
+
+### Decision-point probe (`lora/probe_decisions.py`, `lora/probe.sh`)
+
+Before training on answers at the base model's failure points, this checks whether right answers
+exist there. `find` lists every real failure point in the dev traces (a failed turn with no earlier
+failure in the session, at the first step where the model left the expected calls) with its exact
+request from `transcripts.jsonl`. `probe.sh` sends each point K times to a model and grades the first
+action: right (the expected next call), lookup (another read call), wrong, no_call or invalid. `report`
+compares models. It looks at the first action only, not at whether the turn would then pass.
