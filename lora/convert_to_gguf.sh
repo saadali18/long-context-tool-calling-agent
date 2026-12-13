@@ -96,7 +96,7 @@ if [[ -n "$IMATRIX_CALIB" ]]; then
   fi
   IMATRIX="$MODELS/$PREFIX-$NAME-imatrix.gguf"
   echo "[$(date +%T)] imatrix on the merged model ($IMATRIX_CHUNKS chunks of 512) -> $IMATRIX"
-  "$IMATRIX_TOOL" -m "$imat_model" -f "$IMATRIX_CALIB" -o "$IMATRIX" -ngl 99 -c 512 -b 512 \
+  "$IMATRIX_TOOL" -m "$imat_model" -f "$IMATRIX_CALIB" -o "$IMATRIX" -ngl "${IMATRIX_NGL:-99}" -c 512 -b 512 \
     --chunks "$IMATRIX_CHUNKS" --parse-special --no-ppl 2>&1 | tail -3
   [[ -f "$IMATRIX" ]] || { echo "llama-imatrix wrote no file" >&2; exit 1; }
   outputs+=("$IMATRIX")

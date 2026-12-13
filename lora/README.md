@@ -167,7 +167,15 @@ layers, then repair the shallower model with the LoRA pipeline above. The traces
 the full model teaches the pruned one. Removing whole layers keeps a standard Qwen3 graph, so the model
 converts to GGUF and runs in llama.cpp unchanged (`prune` checks both).
 
-How layers are ranked (`lora/prune_layers.py`): block influence from ShortGPT, BI = mean over tokens of
+**v2 (feature/task6-pruning-v2).** Layers are scored on the model's own answer tokens (thinking + tool
+calls, from `$DATA/train.jsonl`) instead of the whole trace text, and `PRUNE_METHOD=auto` (default) builds
+two candidates: ShortGPT's per-layer pick and the best run of consecutive layers (Gromov et al. 2024,
+angular distance across the block). It keeps the one with lower perplexity on `val.jsonl` answer tokens.
+`prune_sweep` builds and scores 2/4/6/8 layers (one seed) into `prune_sweep.md`; `KD=1` repairs by
+distillation from the full 4B (`train_lora.py --teacher`, KL on the full next-token distribution, teacher on
+the second GPU). Kaggle: `lora/KAGGLE.md` and `lora/task6_kaggle.ipynb`. Pi speed: `scripts/pi_bench_pruned.sh`.
+
+Original version, still available with `--method bi` and no `--score-data`: block influence from ShortGPT, BI = mean over tokens of
 1 - cos(layer input, layer output), on 64 chunks of 512 tokens of `quant/artifacts/calib_traces.txt`
 (dev tasks only). Lowest BI goes first; the first and last layers are never removed. `prune_info.json`
 keeps every layer's score and the held-out perplexity before and after.
