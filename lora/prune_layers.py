@@ -246,10 +246,17 @@ def main(argv=None):
     t0 = time.time()
     dtype = auto_dtype(a.device) if a.dtype == "auto" else getattr(torch, a.dtype)
     tok = AutoTokenizer.from_pretrained(a.model)
+    if a.device.startswith("cuda"):
+        # Same fix as training (train_lora.prefer_memory_efficient_attention): without it, SDPA on a T4 falls
+        # back to the kernel that builds the full T x T attention matrix and runs out of memory on 8k examples.
+        from lora.train_lora import prefer_memory_efficient_attention
+        print("attention:", prefer_memory_efficient_attention(), flush=True)
     try:
-        model = AutoModelForCausalLM.from_pretrained(a.model, dtype=dtype, low_cpu_mem_usage=True)
+        model = AutoModelForCausalLM.from_pretrained(a.model, dtype=dtype, attn_implementation="sdpa",
+                                                     low_cpu_mem_usage=True)
     except TypeError:  # transformers < 4.56 spells it torch_dtype
-        model = AutoModelForCausalLM.from_pretrained(a.model, torch_dtype=dtype, low_cpu_mem_usage=True)
+        model = AutoModelForCausalLM.from_pretrained(a.model, torch_dtype=dtype, attn_implementation="sdpa",
+                                                     low_cpu_mem_usage=True)
     model.to(a.device).eval()
     L = len(decoder_layers(model))
 

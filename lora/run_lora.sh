@@ -308,7 +308,8 @@ step_prune() {
     else
       log "no $DATA/train.jsonl (run 'data' first for answer-token scoring): scoring on $CALIB text"
     fi
-    (cd "$REPO" && CUDA_VISIBLE_DEVICES=0 python3 -m lora.prune_layers --model "$BASE" --out "$PRUNED" \
+    (cd "$REPO" && CUDA_VISIBLE_DEVICES=0 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+       python3 -m lora.prune_layers --model "$BASE" --out "$PRUNED" \
        --n "$PRUNE_N" --method "$PRUNE_METHOD" "${score_args[@]}")
     if [[ -f "$info.first" ]]; then mv "$info.first" "$info"; else cp "$PRUNED/prune_info.json" "$info"; fi
   fi
