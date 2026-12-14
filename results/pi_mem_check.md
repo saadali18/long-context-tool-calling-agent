@@ -2,5 +2,5 @@
 
 | variant | peak RSS MiB | of which own buffers (anon) | of which mapped file | lowest MemAvailable MiB | turn 1 passed | first call s |
 |---|---|---|---|---|---|---|
-| default | 28 | 16 | 11 | 2562 | 1/1 | 279 |
-| c8k | 29 | 17 | 11 | 3751 | 1/1 | 278 |
+| default | 7414 | - | - | 2562 | 1/1 | 279 |
+| c8k | 6294 | - | - | 3751 | 1/1 | 278 |
