@@ -157,10 +157,75 @@ def server_flags(cmd: str | None) -> dict:
         return {}
     a = shlex.split(cmd)
     out = {}
-    for k, name in (("-t", "threads_gen"), ("-tb", "threads_prefill"), ("-fa", "flash_attn"), ("-c", "ctx"), ("-m", "model")):
+    for k, name in (("-t", "threads_gen"), ("-tb", "threads_prefill"), ("-ctk", "cache_type_k"), ("--cache-type-k", "cache_type_k"),
+                    ("-c", "ctx"), ("-m", "model")):
         if k in a and a.index(k) + 1 < len(a):
             out[name] = a[a.index(k) + 1]
     return out
+
+
+GGUF_SCALARS = {0: "<B", 1: "<b", 2: "<H", 3: "<h", 4: "<I", 5: "<i", 6: "<f", 7: "<?", 10: "<Q", 11: "<q", 12: "<d"}
+KV_ELEM_BYTES = {"f32": 4.0, "f16": 2.0, "bf16": 2.0, "q8_0": 34 / 32, "q5_1": 24 / 32, "q5_0": 22 / 32,
+                 "q4_1": 20 / 32, "q4_0": 18 / 32}
+
+
+def gguf_attention_shape(path: str) -> dict:
+    """Read layers, KV heads and head sizes from a GGUF header (stops once it has them)."""
+    import struct
+    want = ("block_count", "attention.head_count_kv", "attention.head_count", "attention.key_length",
+            "attention.value_length", "embedding_length")
+    found: dict = {}
+    with open(path, "rb") as f:
+        def rd(fmt):
+            n = struct.calcsize(fmt)
+            return struct.unpack(fmt, f.read(n))[0]
+
+        def rstr():
+            return f.read(rd("<Q")).decode("utf-8", "replace")
+
+        def skip(t):
+            if t == 8:
+                f.seek(rd("<Q"), 1)
+            elif t == 9:
+                et, n = rd("<I"), rd("<Q")
+                if et in GGUF_SCALARS:
+                    f.seek(struct.calcsize(GGUF_SCALARS[et]) * n, 1)
+                else:
+                    for _ in range(n):
+                        skip(et)
+            else:
+                f.seek(struct.calcsize(GGUF_SCALARS[t]), 1)
+
+        if f.read(4) != b"GGUF":
+            return {}
+        rd("<I"); rd("<Q"); n_kv = rd("<Q")
+        for _ in range(n_kv):
+            key, t = rstr(), rd("<I")
+            short = key.split(".", 1)[1] if "." in key else key
+            if short in want and t in GGUF_SCALARS:
+                v = rd(GGUF_SCALARS[t])
+                found[short] = v[0] if isinstance(v, (list, tuple)) else v
+            else:
+                skip(t)
+            if all(k in found for k in want):
+                break
+    return found
+
+
+def kv_cache_size(model_path: str | None, cache_type: str = "f16") -> dict:
+    """KV cache bytes per token = layers x KV heads x (key size + value size) x bytes per element."""
+    try:
+        g = gguf_attention_shape(model_path) if model_path and os.path.isfile(model_path) else {}
+    except Exception:
+        g = {}
+    if not g.get("block_count") or not g.get("attention.head_count_kv"):
+        return {}
+    head = (g.get("embedding_length") or 0) // max(1, g.get("attention.head_count") or 1)
+    hk, hv = g.get("attention.key_length") or head, g.get("attention.value_length") or head
+    elem = KV_ELEM_BYTES.get(cache_type.lower(), 2.0)
+    bpt = g["block_count"] * g["attention.head_count_kv"] * (hk + hv) * elem
+    return {"kv_type": cache_type.upper(), "kv_bytes_per_token": bpt, "kv_layers": g["block_count"],
+            "kv_heads": g["attention.head_count_kv"], "kv_head_size": hk}
 
 
 def model_card(a) -> dict:
@@ -195,6 +260,7 @@ def model_card(a) -> dict:
         card["model_name"] = f"Qwen3-{m.group(1).upper()}B" if m and "qwen3" in low else name
         quant = re.search(r"(q\d_k_[sml]|q\d_\d|q\d_k|f16|bf16)", low)
         card["quant"] = (quant.group(1).upper() if quant else "-") + (" + traces imatrix" if "traces" in low else "")
+        card.update(kv_cache_size(path, card.get("cache_type_k") or "f16"))
     return card
 
 
@@ -625,6 +691,7 @@ footer{padding:8px 10px;gap:6px}button{min-height:38px;padding:0 11px;font-size:
   <div class="card"><h2>CONTEXT WINDOW</h2>
     <div class="bar"><div class="f" id="cf" style="width:0"></div><div class="c" id="cc" style="width:0"></div></div>
     <div class="small" id="ctxtxt">-</div>
+    <div class="small" id="kvtxt" style="margin-top:4px">-</div>
     <div class="small" id="reqtxt" style="margin-top:4px">-</div></div>
   <div class="card"><h2>RASPBERRY PI, EVERY SECOND</h2>
     <div class="tiles">
@@ -660,7 +727,7 @@ const $ = id => document.getElementById(id);
 const chat = $('chat');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = (n, d=0) => (n === null || n === undefined || Number.isNaN(n)) ? '-' : Number(n).toLocaleString(undefined, {minimumFractionDigits:d, maximumFractionDigits:d});
-let status = 'connecting', nCtx = 8192, think = null, ans = null, reqStartT = 0, firstT = 0, nTok = 0, times = [];
+let kvBpt = 0, kvType = 'F16', status = 'connecting', nCtx = 8192, think = null, ans = null, reqStartT = 0, firstT = 0, nTok = 0, times = [];
 let phaseTimer = null;
 const scroll = () => { chat.scrollTop = chat.scrollHeight; };
 function add(html, cls) { const d = document.createElement('div'); if (cls) d.className = cls; d.innerHTML = html; chat.appendChild(d); scroll(); return d; }
@@ -687,14 +754,16 @@ function setNext(info) {
 }
 function card(c) {
   if (!c) return;
-  nCtx = c.ctx || nCtx;
+  nCtx = c.ctx || nCtx; kvBpt = c.kv_bytes_per_token || 0; kvType = c.kv_type || 'F16';
+  if (kvBpt) $('kvtxt').textContent = `KV cache (${kvType}, not quantized): 0 MiB now · ${fmt(kvBpt * nCtx / 1048576)} MiB when full (${fmt(nCtx)} tokens)`;
   $('mname').textContent = (c.model_name || c.model_file || 'llama-server model') + (c.quant ? ' · ' + c.quant : '');
   if (c.model_file) $('mname').title = c.model_file;
   const rows = [
     ['size', c.size_gib ? c.size_gib + ' GiB' : null], ['params', c.params_b ? c.params_b + ' B' : null],
     ['runtime', 'llama.cpp' + (c.build ? ' ' + c.build : '')],
     ['threads', c.threads_gen ? `${c.threads_gen} gen / ${c.threads_prefill || '-'} prefill` : null],
-    ['flash attn', c.flash_attn], ['context', c.ctx ? fmt(c.ctx) : null],
+    ['context', c.ctx ? fmt(c.ctx) : null],
+    ['KV cache', c.kv_bytes_per_token ? `${c.kv_type} · ${fmt(c.kv_bytes_per_token / 1024)} KiB/token` : null],
     ['prompt cache', c.cache], ['filter', c.filter], ['thinking', c.thinking]];
   $('mkv').innerHTML = rows.filter(r => r[1] !== null && r[1] !== undefined && r[1] !== '').map(r => `<span><b>${esc(r[0])}</b>${esc(r[1])}</span>`).join('');
 }
@@ -737,6 +806,8 @@ function ev(e) {
       const used = Math.min(1, e.prompt / e.n_ctx), cached = Math.min(1, e.cached / e.n_ctx);
       $('cf').style.width = (used * 100).toFixed(1) + '%'; $('cc').style.width = (cached * 100).toFixed(1) + '%';
       $('ctxtxt').textContent = `${fmt(e.prompt)} / ${fmt(e.n_ctx)} tokens · ${fmt(e.cached)} from cache (light) · ${fmt(e.prefilled)} new`;
+      if (kvBpt) { const held = e.prompt + (e.decode_n || 0);
+        $('kvtxt').textContent = `KV cache (${kvType}, not quantized): ${fmt(held * kvBpt / 1048576)} MiB now for ${fmt(held)} tokens · ${fmt(kvBpt * e.n_ctx / 1048576)} MiB when full (${fmt(e.n_ctx)} tokens)`; }
       $('reqtxt').textContent = `Last request: read ${fmt(e.prefilled)} tok at ${fmt(e.prefill_tps,1)} tok/s · wrote ${fmt(e.decode_n)} tok at ${fmt(e.decode_tps,1)} tok/s`;
       $('tps').textContent = e.decode_tps ? e.decode_tps.toFixed(1) : '-'; $('tpsl').textContent = 'tok/s (last request)';
       add(`request ${e.step}: ${fmt(e.prompt)} prompt tokens (${fmt(e.cached)} cached) · prefill ${(e.prefill_ms/1000).toFixed(1)} s · generated ${fmt(e.decode_n)} tokens in ${(e.decode_ms/1000).toFixed(1)} s`, 'req');

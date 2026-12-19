@@ -128,3 +128,45 @@ def test_page_served(dashboard):
     with urllib.request.urlopen(dashboard + "/", timeout=10) as r:
         html = r.read().decode()
     assert "EventSource('/events')" in html and "LIVE GENERATION" in html
+
+
+def _write_gguf(path, kvs):
+    """Minimal GGUF v3 header with the given metadata (no tensors)."""
+    import struct
+
+    def s(x):
+        b = x.encode()
+        return struct.pack("<Q", len(b)) + b
+    out = b"GGUF" + struct.pack("<IQQ", 3, 0, len(kvs))
+    for key, kind, val in kvs:
+        out += s(key)
+        if kind == "u32":
+            out += struct.pack("<I", 4) + struct.pack("<I", val)
+        elif kind == "str":
+            out += struct.pack("<I", 8) + s(val)
+        elif kind == "strs":  # array of strings, like tokenizer.ggml.tokens
+            out += struct.pack("<I", 9) + struct.pack("<IQ", 8, len(val)) + b"".join(s(v) for v in val)
+    path.write_bytes(out)
+
+
+def test_kv_cache_size_from_gguf(tmp_path):
+    from harness.demo_web import kv_cache_size, server_flags
+    f = tmp_path / "qwen3-4b-q4_k_m-traces.gguf"
+    _write_gguf(f, [("general.architecture", "str", "qwen3"),
+                    ("tokenizer.ggml.tokens", "strs", ["a", "bb", "ccc"] * 1000),
+                    ("qwen3.block_count", "u32", 36), ("qwen3.embedding_length", "u32", 2560),
+                    ("qwen3.attention.head_count", "u32", 32), ("qwen3.attention.head_count_kv", "u32", 8),
+                    ("qwen3.attention.key_length", "u32", 128), ("qwen3.attention.value_length", "u32", 128)])
+    kv = kv_cache_size(str(f))
+    assert kv["kv_bytes_per_token"] == 144 * 1024          # Qwen3-4B: 144 KiB per token (docs/qwen3_4b_memory.md)
+    assert kv["kv_type"] == "F16"
+    assert round(kv["kv_bytes_per_token"] * 8192 / 2**20) == 1152   # 1,152 MiB at 8k
+    assert kv_cache_size(str(f), "q8_0")["kv_bytes_per_token"] == 144 * 1024 * 34 / 64
+    assert kv_cache_size(str(tmp_path / "missing.gguf")) == {}
+    flags = server_flags("llama-server -m x.gguf -c 8192 -t 2 -tb 4 -fa off --jinja")
+    assert "flash_attn" not in flags and flags["ctx"] == "8192"
+
+
+def test_page_has_no_flash_attention_chip():
+    from harness.demo_web import PAGE
+    assert "flash attn" not in PAGE and "kvtxt" in PAGE
