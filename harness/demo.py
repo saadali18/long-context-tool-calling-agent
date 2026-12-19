@@ -242,7 +242,8 @@ class Demo:
                  f"prefill {prefilled:,} in {pre_ms / 1000:.1f} s ({speed(prefilled, pre_ms)}) · "
                  f"decode {dec_n:,} in {dec_ms / 1000:.1f} s ({speed(dec_n, dec_ms)}) · {pi_health()}", "stats")
 
-    def score_turn(self, ti: int):
+    def score_result(self, ti: int) -> dict:
+        """Check turn ti against BFCL's answer with the benchmark's rules (shared by the terminal and web demos)."""
         gt_results = []
         for call in self.task.ground_truth[ti]:
             name, kwargs = env.parse_call_string(call, self.gt_owner)
@@ -250,13 +251,19 @@ class Demo:
         bad = [c for c in self.task.involved_classes if not env.state_matches(self.inst[c], self.gt_inst[c])[0]]
         missing = env.responses_contained(gt_results, self.results_all)
         self.totals["scored"] += 1
-        expected = ", ".join(self.task.ground_truth[ti]) or "(no call)"
-        if not bad and not missing:
+        passed = not bad and not missing
+        if passed:
             self.totals["passed"] += 1
-            self.out(f"  PASS turn {ti + 1}: matches BFCL's answer: {expected}", "pass")
+        why = "" if passed else (f"app state differs ({', '.join(bad)})" if bad else "a needed tool result is missing")
+        return {"turn": ti + 1, "passed": passed, "why": why,
+                "expected": ", ".join(self.task.ground_truth[ti]) or "(no call)"}
+
+    def score_turn(self, ti: int):
+        r = self.score_result(ti)
+        if r["passed"]:
+            self.out(f"  PASS turn {r['turn']}: matches BFCL's answer: {r['expected']}", "pass")
         else:
-            why = f"app state differs ({', '.join(bad)})" if bad else "a needed tool result is missing"
-            self.out(f"  FAIL turn {ti + 1}: {why}. Expected: {expected}", "fail")
+            self.out(f"  FAIL turn {r['turn']}: {r['why']}. Expected: {r['expected']}", "fail")
 
     def show_state(self):
         for c, obj in self.inst.items():

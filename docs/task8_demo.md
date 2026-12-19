@@ -53,6 +53,43 @@ Options:
 Commands inside the demo: Enter or `/next` (next scripted turn), `/state` (show the app
 state, e.g. the watchlist), `/stats` (totals so far), `/reset`, `/quit`.
 
+## Web dashboard (final presentation)
+
+A browser page with a live chat on the right and live stats on the left. The Pi serves it;
+the laptop only opens it.
+
+```bash
+cd ~/long-context-tool-calling-agent
+bash scripts/demo_web_pi.sh        # final stack: 4B Q4_K_M + traces imatrix, 8k context, task a1_demo_1
+```
+
+It starts llama-server (`-t 2 -tb 4 -fa off --jinja -np 1 --cache-ram 0`), warms the prompt
+cache (about 3 minutes), then prints the address. On the laptop, on the same hotspot, open
+`http://edge-9.local:8000`. If that name does not resolve, use the IP it prints, or
+`ssh -L 8000:localhost:8000 edge_maria@edge-9.local` and open `http://localhost:8000`.
+Start it before the slot: the pill in the top right says **ready** when warm-up is done.
+
+What each panel shows:
+
+- **Model and runtime**: model, quant, context size, threads, cache/filter/thinking on or off
+  (read from llama-server `/props` and the launch flags).
+- **Live generation**: tokens per second right now, tokens in this request, and the phase
+  (reading the prompt / thinking / writing the answer / running a tool).
+- **Context window**: tokens used out of 8,192, the shaded part came from the prompt cache.
+- **Raspberry Pi, every second**: CPU temperature, clock, power from the PMIC, energy this
+  session, RAM, llama-server memory, and any throttling.
+- **Last turn: where the time went**: reading vs writing vs tools, plus session totals.
+- **Chat**: each request, the thinking (click to open), each tool call with its result and
+  the filter's "7,983 → 462 characters", and PASS/FAIL against BFCL's answer.
+
+Buttons: **Next scripted turn (n/3)**, a text box + **Send** for your own request,
+**App state** (watchlist, orders, messages), **Reset**. Buttons are disabled while a turn runs.
+Each turn takes about 3.5 minutes on the Pi, so in a 5-minute slot plan on turn 1 only.
+
+Options: `THINKING=off` (faster), `PORT=8001`, `TASK=...`, `CTX=16384`.
+If the page fails, fall back to `bash scripts/demo_pi.sh` (terminal) or
+`results/demo/demo_player.html` (recording). Test without a model: `tests/test_demo_web.py`.
+
 ## Backup recording
 
 `REC=1` records the whole terminal session. It uses `asciinema` if installed
