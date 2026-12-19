@@ -170,3 +170,10 @@ def test_kv_cache_size_from_gguf(tmp_path):
 def test_page_has_no_flash_attention_chip():
     from harness.demo_web import PAGE
     assert "flash attn" not in PAGE and "kvtxt" in PAGE
+
+
+def test_kv_line_updates_live_while_streaming():
+    from harness.demo_web import PAGE
+    # every streamed token (thinking or answer) refreshes the KV estimate; request_done sets the exact value
+    assert PAGE.count("kvShow(kvBase + nTok, false)") == 2
+    assert "kvBase = e.prompt + (e.decode_n || 0); kvShow(kvBase, true, e.n_ctx)" in PAGE

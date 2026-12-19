@@ -727,7 +727,7 @@ const $ = id => document.getElementById(id);
 const chat = $('chat');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = (n, d=0) => (n === null || n === undefined || Number.isNaN(n)) ? '-' : Number(n).toLocaleString(undefined, {minimumFractionDigits:d, maximumFractionDigits:d});
-let kvBpt = 0, kvType = 'F16', status = 'connecting', nCtx = 8192, think = null, ans = null, reqStartT = 0, firstT = 0, nTok = 0, times = [];
+let kvBpt = 0, kvType = 'F16', kvBase = 0, status = 'connecting', nCtx = 8192, think = null, ans = null, reqStartT = 0, firstT = 0, nTok = 0, times = [];
 let phaseTimer = null;
 const scroll = () => { chat.scrollTop = chat.scrollHeight; };
 function add(html, cls) { const d = document.createElement('div'); if (cls) d.className = cls; d.innerHTML = html; chat.appendChild(d); scroll(); return d; }
@@ -752,10 +752,17 @@ function setNext(info) {
   if (info.next_text) { b.textContent = `Next scripted turn (${info.turn_index + 1}/${info.n_turns}): “${info.next_text}”`; b.title = info.next_text; }
   else { b.textContent = `All ${info.n_turns} scripted turns done`; }
 }
+// KV cache line: exact after each request (server counts), estimated live while tokens stream
+function kvShow(held, exact, nctx) {
+  if (!kvBpt) return;
+  const ap = exact ? '' : '≈ ', mib = held * kvBpt / 1048576;
+  $('kvtxt').textContent = `KV cache (${kvType}, not quantized): ${ap}${fmt(mib)} MiB now for ${ap}${fmt(held)} tokens` +
+    (exact ? '' : ' (growing)') + ` · ${fmt(kvBpt * (nctx || nCtx) / 1048576)} MiB when full (${fmt(nctx || nCtx)} tokens)`;
+}
 function card(c) {
   if (!c) return;
   nCtx = c.ctx || nCtx; kvBpt = c.kv_bytes_per_token || 0; kvType = c.kv_type || 'F16';
-  if (kvBpt) $('kvtxt').textContent = `KV cache (${kvType}, not quantized): 0 MiB now · ${fmt(kvBpt * nCtx / 1048576)} MiB when full (${fmt(nCtx)} tokens)`;
+  if (kvBpt) kvShow(0, true, nCtx);
   $('mname').textContent = (c.model_name || c.model_file || 'llama-server model') + (c.quant ? ' · ' + c.quant : '');
   if (c.model_file) $('mname').title = c.model_file;
   const rows = [
@@ -791,12 +798,12 @@ function ev(e) {
       $('ntok').textContent = '0'; $('tps').textContent = '-'; break;
     case 'first_token': firstT = performance.now(); break;
     case 'reasoning': {
-      nTok++; times.push(performance.now()); $('ntok').textContent = fmt(nTok); setPhase('thinking');
+      nTok++; times.push(performance.now()); $('ntok').textContent = fmt(nTok); setPhase('thinking'); kvShow(kvBase + nTok, false);
       if (!think) { think = document.createElement('details'); think.className = 'think'; think.open = true;
         think.innerHTML = '<summary>Thinking (streaming)</summary><pre></pre>'; chat.appendChild(think); }
       const pre = think.querySelector('pre'); pre.textContent += e.text; pre.scrollTop = pre.scrollHeight; scroll(); break; }
     case 'content': {
-      nTok++; times.push(performance.now()); $('ntok').textContent = fmt(nTok); setPhase('writing the answer');
+      nTok++; times.push(performance.now()); $('ntok').textContent = fmt(nTok); setPhase('writing the answer'); kvShow(kvBase + nTok, false);
       if (think && think.open) { think.open = false; think.querySelector('summary').textContent = 'Thinking (click to show)'; }
       if (!ans) ans = add('', 'msg ans');
       ans.textContent += e.text; scroll(); break; }
@@ -806,8 +813,7 @@ function ev(e) {
       const used = Math.min(1, e.prompt / e.n_ctx), cached = Math.min(1, e.cached / e.n_ctx);
       $('cf').style.width = (used * 100).toFixed(1) + '%'; $('cc').style.width = (cached * 100).toFixed(1) + '%';
       $('ctxtxt').textContent = `${fmt(e.prompt)} / ${fmt(e.n_ctx)} tokens · ${fmt(e.cached)} from cache (light) · ${fmt(e.prefilled)} new`;
-      if (kvBpt) { const held = e.prompt + (e.decode_n || 0);
-        $('kvtxt').textContent = `KV cache (${kvType}, not quantized): ${fmt(held * kvBpt / 1048576)} MiB now for ${fmt(held)} tokens · ${fmt(kvBpt * e.n_ctx / 1048576)} MiB when full (${fmt(e.n_ctx)} tokens)`; }
+      kvBase = e.prompt + (e.decode_n || 0); kvShow(kvBase, true, e.n_ctx);
       $('reqtxt').textContent = `Last request: read ${fmt(e.prefilled)} tok at ${fmt(e.prefill_tps,1)} tok/s · wrote ${fmt(e.decode_n)} tok at ${fmt(e.decode_tps,1)} tok/s`;
       $('tps').textContent = e.decode_tps ? e.decode_tps.toFixed(1) : '-'; $('tpsl').textContent = 'tok/s (last request)';
       add(`request ${e.step}: ${fmt(e.prompt)} prompt tokens (${fmt(e.cached)} cached) · prefill ${(e.prefill_ms/1000).toFixed(1)} s · generated ${fmt(e.decode_n)} tokens in ${(e.decode_ms/1000).toFixed(1)} s`, 'req');
