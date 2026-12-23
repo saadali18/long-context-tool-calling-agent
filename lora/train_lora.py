@@ -9,6 +9,12 @@ Loss is on the target tokens only. Logits are computed only at target positions,
 
   python3 -m lora.train_lora --model ~/models/Qwen3-1.7B --data data/lora --out runs/lora_r16
 
+Distillation (--teacher): the loss becomes (1 - kd_alpha) * cross-entropy on the target tokens
++ kd_alpha * T^2 * KL(teacher || student) over the full vocabulary at the same positions, T = --kd-temp.
+Used for Task 6: the pruned model (student) learns to match the full Qwen3-4B (teacher) token by token,
+which carries far more signal per example than the correct next token alone. The teacher is frozen and
+can sit on a second GPU (--teacher-device cuda:1, the default when two GPUs are visible).
+
 Writes <out>/adapter/ (PEFT format), <out>/train_log.jsonl and <out>/config.json.
 Batch size is 1 sequence (sequences are 2k-16k tokens); --grad-accum sets the
 effective batch.
@@ -94,12 +100,27 @@ def load_split(path: Path, tok, max_len: int) -> tuple[list[dict], dict]:
     return out, {"examples": len(out), "skipped_too_long": skipped, "tokens": n_tok, "target_tokens": n_tgt}
 
 
-def example_loss(model, ex: dict, device, amp_dtype) -> tuple[torch.Tensor, int]:
-    """Summed cross-entropy over the target tokens, and their count."""
+KD_CHUNK = 512   # target positions per KL chunk: bounds the extra (positions x vocab) fp32 tensors
+
+
+@torch.no_grad()
+def teacher_hidden(teacher, ex: dict, amp_dtype) -> torch.Tensor:
+    """The teacher's final hidden states at the positions that predict the target tokens."""
+    dev = next(teacher.parameters()).device
+    ids = torch.tensor([ex["ids"]], device=dev)
+    start = ex["n_prompt"]
+    with torch.autocast(dev.type, dtype=amp_dtype, enabled=dev.type == "cuda"):
+        hidden = teacher.model(input_ids=ids, use_cache=False).last_hidden_state[0]
+    return hidden[start - 1: ids.shape[1] - 1]
+
+
+def example_loss(model, ex: dict, device, amp_dtype, teacher=None, kd_temp: float = 1.0):
+    """Summed cross-entropy over the target tokens, summed KL(teacher || student) at the same positions
+    (0 without a teacher), and the number of target tokens."""
     ids = torch.tensor([ex["ids"]], device=device)
     base = model.get_base_model()                           # Qwen3ForCausalLM, LoRA layers injected
     start = ex["n_prompt"]
-    with torch.autocast("cuda", dtype=amp_dtype):
+    with torch.autocast(device.type, dtype=amp_dtype, enabled=device.type == "cuda"):
         hidden = base.model(input_ids=ids, use_cache=False).last_hidden_state[0]
         # position i predicts token i+1: predictors of the target are start-1 .. len-2
         h = hidden[start - 1: ids.shape[1] - 1]
@@ -107,21 +128,39 @@ def example_loss(model, ex: dict, device, amp_dtype) -> tuple[torch.Tensor, int]
     logits = logits.float()
     labels = ids[0, start:]
     loss = F.cross_entropy(logits, labels, reduction="sum")
-    return loss, labels.numel()
+    kl = logits.new_zeros(())
+    if teacher is not None:
+        th = teacher_hidden(teacher, ex, amp_dtype)
+        tdev = th.device
+        for s in range(0, logits.shape[0], KD_CHUNK):
+            with torch.no_grad(), torch.autocast(tdev.type, dtype=amp_dtype, enabled=tdev.type == "cuda"):
+                t_logits = teacher.lm_head(th[s:s + KD_CHUNK])
+            t_logp = F.log_softmax(t_logits.float() / kd_temp, dim=-1).to(device)
+            s_logp = F.log_softmax(logits[s:s + KD_CHUNK] / kd_temp, dim=-1)
+            kl = kl + F.kl_div(s_logp, t_logp, log_target=True, reduction="sum")
+    return loss, kl, labels.numel()
+
+
+def combine(ce: torch.Tensor, kl: torch.Tensor, kd_alpha: float, kd_temp: float, has_teacher: bool):
+    if not has_teacher:
+        return ce
+    return (1 - kd_alpha) * ce + kd_alpha * kd_temp ** 2 * kl
 
 
 @torch.no_grad()
-def evaluate(model, data: list[dict], device, amp_dtype) -> float:
+def evaluate(model, data: list[dict], device, amp_dtype, teacher=None, kd_temp: float = 1.0):
+    """Mean cross-entropy and mean KL per target token on the validation examples."""
     if not data:
-        return float("nan")
+        return float("nan"), float("nan")
     model.eval()
-    tot, n = 0.0, 0
+    ce, kl, n = 0.0, 0.0, 0
     for ex in data:
-        loss, k = example_loss(model, ex, device, amp_dtype)
-        tot += loss.item()
-        n += k
+        c, k, m = example_loss(model, ex, device, amp_dtype, teacher, kd_temp)
+        ce += c.item()
+        kl += k.item()
+        n += m
     model.train()
-    return tot / max(n, 1)
+    return ce / max(n, 1), (kl / max(n, 1) if teacher is not None else float("nan"))
 
 
 def main(argv=None):
@@ -142,6 +181,10 @@ def main(argv=None):
     ap.add_argument("--dtype", choices=["auto", "bf16", "fp16"], default="auto",
                     help="compute dtype. auto: bf16 on GPUs with native bf16 (A100, L4, RTX 30xx/40xx), "
                          "fp16 + loss scaling otherwise (T4, V100)")
+    ap.add_argument("--teacher", help="HF folder of the teacher (Task 6: the full Qwen3-4B); enables distillation")
+    ap.add_argument("--teacher-device", help="default: cuda:1 when two GPUs are visible, else cuda:0")
+    ap.add_argument("--kd-alpha", type=float, default=0.5, help="weight of the KL term (1 = distillation only)")
+    ap.add_argument("--kd-temp", type=float, default=1.0, help="softmax temperature for the KL term")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--dry-run", action="store_true", help="render + tokenize only, print stats and one target")
     a = ap.parse_args(argv)
@@ -183,6 +226,18 @@ def main(argv=None):
                                              task_type="CAUSAL_LM"))
     model.print_trainable_parameters()
 
+    teacher = None
+    if a.teacher:
+        tdev = a.teacher_device or ("cuda:1" if torch.cuda.device_count() > 1 else "cuda:0")
+        teacher = AutoModelForCausalLM.from_pretrained(a.teacher, attn_implementation=a.attn, **dtype_kw(amp_dtype))
+        teacher.to(tdev).eval()
+        for p in teacher.parameters():
+            p.requires_grad_(False)
+        if teacher.config.vocab_size != model.get_base_model().config.vocab_size:
+            sys.exit("teacher and student vocabularies differ")
+        print(f"distillation: teacher {a.teacher} on {tdev}, kd_alpha={a.kd_alpha}, kd_temp={a.kd_temp}",
+              flush=True)
+
     params = [p for p in model.parameters() if p.requires_grad]
     for p in params:                       # LoRA weights in fp32; the frozen base stays 16-bit
         p.data = p.data.float()
@@ -198,10 +253,21 @@ def main(argv=None):
     (out / "config.json").write_text(json.dumps(cfg, indent=2))
     log = (out / "train_log.jsonl").open("a", buffering=1)
 
-    val0 = evaluate(model, val, device, amp_dtype)
-    log.write(json.dumps({"step": 0, "val_loss": val0}) + "\n")
-    print(f"step 0 val_loss={val0:.4f}", flush=True)
-    best = val0
+    def val_record() -> dict:
+        ce, kl = evaluate(model, val, device, amp_dtype, teacher, a.kd_temp)
+        r = {"val_loss": ce}
+        if teacher is not None:
+            r["val_kl"] = kl
+            r["val_objective"] = (1 - a.kd_alpha) * ce + a.kd_alpha * a.kd_temp ** 2 * kl
+        return r
+
+    def objective(r: dict) -> float:   # what adapter_best is chosen on: the training objective
+        return r.get("val_objective", r["val_loss"])
+
+    v0 = val_record()
+    log.write(json.dumps({"step": 0, **v0}) + "\n")
+    print("step 0 " + " ".join(f"{k}={v:.4f}" for k, v in v0.items()), flush=True)
+    best = objective(v0)
 
     model.train()
     step, t0, bad_steps = 0, time.time(), 0
@@ -213,11 +279,14 @@ def main(argv=None):
             order += fresh
         batch, order = order[:a.grad_accum], order[a.grad_accum:]
         n_tgt = sum(len(e["ids"]) - e["n_prompt"] for e in batch)
-        tot = 0.0
+        tot, tot_ce, tot_kl = 0.0, 0.0, 0.0
         for ex in batch:
-            loss, _ = example_loss(model, ex, device, amp_dtype)
+            ce, kl, _ = example_loss(model, ex, device, amp_dtype, teacher, a.kd_temp)
+            loss = combine(ce, kl, a.kd_alpha, a.kd_temp, teacher is not None)
             scaler.scale(loss / n_tgt).backward()   # mean over all target tokens in the batch
             tot += loss.item()
+            tot_ce += ce.item()
+            tot_kl += kl.item()
         if not math.isfinite(tot):
             bad_steps += 1
             opt.zero_grad(set_to_none=True)
@@ -234,19 +303,21 @@ def main(argv=None):
         opt.zero_grad(set_to_none=True)
         step += 1
         rec = {"step": step, "train_loss": tot / n_tgt, "lr": sched.get_last_lr()[0],
+               **({"train_ce": tot_ce / n_tgt, "train_kl": tot_kl / n_tgt} if teacher is not None else {}),
                "elapsed_s": round(time.time() - t0, 1),
                "max_mem_gib": round(torch.cuda.max_memory_allocated() / 2**30, 2)}
         if step % a.eval_every == 0 or step == total_steps:
-            rec["val_loss"] = evaluate(model, val, device, amp_dtype)
-            if val and rec["val_loss"] < best:
-                best = rec["val_loss"]
+            rec.update(val_record())
+            if val and objective(rec) < best:
+                best = objective(rec)
                 model.save_pretrained(out / "adapter_best")
         log.write(json.dumps(rec) + "\n")
         print(" ".join(f"{k}={v:.4g}" if isinstance(v, float) else f"{k}={v}" for k, v in rec.items()), flush=True)
 
     model.save_pretrained(out / "adapter")
     tok.save_pretrained(out / "adapter")
-    print(f"saved {out / 'adapter'} (best val loss {best:.4f}; adapter_best/ holds that checkpoint)")
+    print(f"saved {out / 'adapter'} (best validation {'objective' if teacher is not None else 'loss'} "
+          f"{best:.4f}; adapter_best/ holds that checkpoint)")
 
 
 if __name__ == "__main__":

@@ -23,6 +23,17 @@
 #     PRUNE_N=4 bash lora/run_lora.sh train          LoRA repair on the pruned model
 #     PRUNE_N=4 bash lora/run_lora.sh quantize       merged -> imatrix -> Q4_K_M
 #     PRUNE_N=4 bash lora/run_lora.sh score          pruned + repaired, 18 test tasks x 3 seeds
+#   Layer choice (lora/prune_layers.py): scored on the model's own answer tokens in $DATA/train.jsonl when
+#   `data` has run (else on calib_traces.txt text), PRUNE_METHOD=auto|bi|block (auto: build the ShortGPT
+#   and the consecutive-block candidate, keep the one with lower perplexity on val.jsonl answer tokens).
+#   bash lora/run_lora.sh prune_sweep    prune + Q4_K_M for every N in PRUNE_SWEEP (default "2 4 6 8"), score
+#                                        each on the test split with seed SWEEP_SEED (0), decision-point probe
+#                                        if PROBE_POINTS is set, table in $OUT_DIR/prune_sweep.md
+#   KD=1 (with PRUNE_N, before `train`, `quantize` and `score`): repair by distillation from the full 4B
+#     (train_lora.py --teacher, KD_ALPHA default 0.5): the student matches the teacher's whole next-token
+#     distribution. The teacher goes on the second GPU when there are two (Kaggle 2 x T4).
+#
+#   Kaggle: see lora/KAGGLE.md.
 #
 # POOL=1 (before every step): more training tasks. `traces` also runs the 44 other BFCL long-context
 #   tasks that use TradingBot or MessageAPI (POOL_ALL=1: all 167 non-split tasks; never a test task),
@@ -45,7 +56,14 @@ POOL_ALL=${POOL_ALL:-0}
 POOL_SEEDS=${POOL_SEEDS:-$SEEDS}
 EASY_MAX=${EASY_MAX:-1}
 PRUNE_N=${PRUNE_N:-0}                          # Task 6: decoder layers to remove before the LoRA repair
-if [[ $PRUNE_N -gt 0 ]]; then NAME=${NAME:-lora-r16-prune$PRUNE_N}
+PRUNE_METHOD=${PRUNE_METHOD:-auto}             # auto | bi | block (lora/prune_layers.py)
+PRUNE_SWEEP=${PRUNE_SWEEP:-2 4 6 8}
+SWEEP_SEED=${SWEEP_SEED:-0}
+KD=${KD:-0}                                    # 1: repair by distillation from the full 4B
+KD_ALPHA=${KD_ALPHA:-0.5}
+KEEP_PRUNED_HF=${KEEP_PRUNED_HF:-1}            # 0: delete the pruned HF folder after its GGUF (sweep)
+KD_SUFFIX=""; [[ $KD == 1 ]] && KD_SUFFIX=-kd
+if [[ $PRUNE_N -gt 0 ]]; then NAME=${NAME:-lora-r16-prune$PRUNE_N$KD_SUFFIX}
 elif [[ $POOL == 1 ]]; then NAME=${NAME:-lora-r16-pool}; else NAME=${NAME:-lora-r16}; fi
 TRAIN_ARGS=${TRAIN_ARGS:---rank 16 --alpha 32 --lr 1e-4 --epochs 2 --grad-accum 8}
 MAX_LEN=${MAX_LEN:-8192}                       # with the filter, 4B contexts stay under ~7.1k tokens
@@ -226,20 +244,27 @@ step_data() {
 
 step_train() {
   need "$DATA/train.jsonl" data
-  need "$TRAIN_BASE/config.json" "$([[ $PRUNE_N -gt 0 ]] && echo prune || echo setup)"
+  need "$TRAIN_BASE/config.json" "$([[ $PRUNE_N -gt 0 ]] && echo "PRUNE_N=$PRUNE_N prune" || echo setup)"
+  local kd_args="" gpus=0
+  if [[ $KD == 1 ]]; then
+    [[ $PRUNE_N -gt 0 ]] || { echo "KD=1 needs PRUNE_N: the full 4B teaches the pruned model" >&2; exit 1; }
+    need "$BASE/config.json" setup
+    kd_args="--teacher $BASE --kd-alpha $KD_ALPHA"
+    (( NGPU >= 2 )) && gpus=0,1
+  fi
   log "dry run (renders and tokenizes every example); base model $TRAIN_BASE"
   (cd "$REPO" && python3 -m lora.train_lora --model "$TRAIN_BASE" --data "$DATA" --out "$RUN" --max-len "$MAX_LEN" \
      $TRAIN_ARGS --dry-run 2>&1 | tail -25)
-  log "training -> $RUN (GPU 0)"
-  (cd "$REPO" && CUDA_VISIBLE_DEVICES=0 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
-     python3 -m lora.train_lora --model "$TRAIN_BASE" --data "$DATA" --out "$RUN" --max-len "$MAX_LEN" $TRAIN_ARGS)
+  log "training -> $RUN (GPU $gpus)${kd_args:+, distillation from $BASE}"
+  (cd "$REPO" && CUDA_VISIBLE_DEVICES=$gpus PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+     python3 -m lora.train_lora --model "$TRAIN_BASE" --data "$DATA" --out "$RUN" --max-len "$MAX_LEN" $TRAIN_ARGS $kd_args)
 }
 
 step_quantize() {
   local adapter=$RUN/adapter_best
   [[ -d "$adapter" ]] || adapter=$RUN/adapter
   need "$adapter" train
-  need "$TRAIN_BASE/config.json" setup
+  need "$TRAIN_BASE/config.json" "$([[ $PRUNE_N -gt 0 ]] && echo "PRUNE_N=$PRUNE_N prune" || echo setup)"
   mkdir -p "$OUT_MODELS"
   # three 8 GB copies exist at once (merged HF, BF16 master, F16 for the imatrix); the base F16 is not
   # needed here and `setup` rebuilds it if traces or data are run again
@@ -268,13 +293,28 @@ step_prune() {
   need "$BASE/config.json" setup
   need "$BIN/llama-imatrix" setup
   mkdir -p "$OUT_MODELS"
-  if [[ ! -f "$PRUNED/config.json" ]]; then
-    log "scoring the layers on $CALIB and removing $PRUNE_N -> $PRUNED"
-    (cd "$REPO" && CUDA_VISIBLE_DEVICES=0 python3 -m lora.prune_layers --model "$BASE" --out "$PRUNED" \
-       --n "$PRUNE_N" --calib "$CALIB")
+  local info=$OUT_DIR/prune${PRUNE_N}_info.json
+  if [[ ! -f "$PRUNED/config.json" && ! ( -f "$PRUNED_Q" && -f "$info" && $KEEP_PRUNED_HF == 0 ) ]]; then
+    local score_args=(--calib "$CALIB")
+    if [[ -f "$info" ]]; then
+      # rebuilding (e.g. a new Kaggle session): drop exactly the layers chosen the first time, so the HF
+      # model matches the Q4_K_M that was already scored
+      score_args+=(--drop "$(python3 -c "import json,sys; print(','.join(map(str, json.load(open(sys.argv[1]))['dropped'])))" "$info")")
+      cp "$info" "$info.first"
+      log "rebuilding the pruned model with the layers in $info"
+    elif [[ -f "$DATA/train.jsonl" && -f "$DATA/val.jsonl" ]]; then
+      score_args=(--score-data "$DATA/train.jsonl" --val-data "$DATA/val.jsonl")
+      log "scoring the layers on the model's answer tokens in $DATA (method $PRUNE_METHOD), removing $PRUNE_N"
+    else
+      log "no $DATA/train.jsonl (run 'data' first for answer-token scoring): scoring on $CALIB text"
+    fi
+    (cd "$REPO" && CUDA_VISIBLE_DEVICES=0 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+       python3 -m lora.prune_layers --model "$BASE" --out "$PRUNED" \
+       --n "$PRUNE_N" --method "$PRUNE_METHOD" "${score_args[@]}")
+    if [[ -f "$info.first" ]]; then mv "$info.first" "$info"; else cp "$PRUNED/prune_info.json" "$info"; fi
   fi
-  cp "$PRUNED/prune_info.json" "$OUT_DIR/prune${PRUNE_N}_info.json"
-  python3 -c "import json,sys; i=json.load(open(sys.argv[1])); print('  dropped', i['dropped'], '| layers', i['layers_before'], '->', i['layers_after'], '| held-out perplexity', round(i['ppl_before'],3), '->', round(i['ppl_after'],3))" "$PRUNED/prune_info.json"
+  [[ -f "$info" ]] || cp "$PRUNED/prune_info.json" "$info"
+  python3 -c "import json,sys; i=json.load(open(sys.argv[1])); f=lambda x: '-' if x is None else round(x,3); print('  method', i.get('method'), '| dropped', i['dropped'], '| layers', i['layers_before'], '->', i['layers_after'], '| held-out perplexity', f(i['ppl_before']), '->', f(i['ppl_after']))" "$info"
   if [[ ! -f "$PRUNED_Q" ]]; then
     local bf16=$MODELS/$PREFIX-prune$PRUNE_N-bf16.gguf f16=$MODELS/$PREFIX-prune$PRUNE_N-f16.gguf
     local imat=$OUT_MODELS/$PREFIX-prune$PRUNE_N-imatrix.gguf
@@ -284,11 +324,11 @@ step_prune() {
     python3 "$LLAMA_DIR/convert_hf_to_gguf.py" "$PRUNED" --outtype f16 --outfile "$f16" >> "$WORK/convert_prune.log" 2>&1 \
       || { tail -10 "$WORK/convert_prune.log"; exit 1; }
     log "traces imatrix recomputed on the pruned model (same settings as quant/: 400 x 512)"
-    "$BIN/llama-imatrix" -m "$f16" -f "$CALIB" -o "$imat" -ngl 99 -c 512 -b 512 --chunks 400 \
+    "$BIN/llama-imatrix" -m "$f16" -f "$CALIB" -o "$imat" -ngl "${IMATRIX_NGL:-99}" -c 512 -b 512 --chunks 400 \
       --parse-special --no-ppl 2>&1 | tail -3
     log "Q4_K_M -> $PRUNED_Q"
     "$BIN/llama-quantize" --imatrix "$imat" "$bf16" "$PRUNED_Q" Q4_K_M 2>&1 | tail -2
-    rm -f "$f16"
+    rm -f "$f16" "$bf16"      # 2 x 7.5 GB; rebuilt from $PRUNED if ever needed
     (cd "$OUT_MODELS" && sha256sum "$(basename "$PRUNED_Q")" > "$PREFIX-prune$PRUNE_N-sha256.txt")
   fi
   log "load check: llama-server starts on the pruned Q4_K_M"
@@ -296,7 +336,50 @@ step_prune() {
   curl -sf http://127.0.0.1:8093/props | python3 -c "import json,sys; p=json.load(sys.stdin); print('  loaded:', p.get('model_path'), '| n_ctx', p.get('default_generation_settings',{}).get('n_ctx'))"
   kill $SERVER_PID
   ls -l "$PRUNED_Q"
+  if [[ $KEEP_PRUNED_HF == 0 && -d "$PRUNED" ]]; then
+    log "removing the pruned HF folder (KEEP_PRUNED_HF=0); 'PRUNE_N=$PRUNE_N prune' rebuilds it with the same layers"
+    rm -rf "$PRUNED"
+  fi
   log "for the Pi speed check: $PRUNED_Q  (scp it to the Pi's ~/models/)"
+}
+
+lane_sweep_score() {   # LANE_SEEDS holds pruning levels here, not seeds: one level per GPU at a time
+  local n
+  for n in $LANE_SEEDS; do
+    (cd "$REPO" && LLAMA_SERVER="$BIN/llama-server" OUT_ROOT="$SCORE_OUT" SEEDS="$SWEEP_SEED" PORT="$LANE_PORT" \
+       WHICH=test MODEL="$OUT_MODELS/$PREFIX-prune$n-q4_k_m.gguf" \
+       NAME="gpu_${PREFIX}_q4_k_m_traces_prune${n}_filt" bash lora/eval.sh) || return 1
+  done
+}
+
+lane_sweep_probe() {
+  local n
+  for n in $LANE_SEEDS; do
+    (cd "$REPO" && MODEL="$OUT_MODELS/$PREFIX-prune$n-q4_k_m.gguf" LABEL="prune$n" POINTS="$PROBE_POINTS" \
+       OUT="$OUT_DIR/probe" LLAMA_SERVER="$BIN/llama-server" PORT="$LANE_PORT" K="${PROBE_K:-4}" \
+       bash lora/probe.sh) || return 1
+  done
+}
+
+step_prune_sweep() {
+  need "$BASE/config.json" setup
+  [[ -f "$DATA/train.jsonl" ]] || log "warning: no $DATA/train.jsonl, layers will be scored on plain text"
+  local n
+  for n in $PRUNE_SWEEP; do
+    log "=== sweep: prune $n layers ==="
+    PRUNE_N=$n KEEP_PRUNED_HF=0 NAME= bash "$0" prune
+  done
+  if [[ -n "${PROBE_POINTS:-}" ]]; then
+    need "$PROBE_POINTS" "lora.probe_decisions find"
+    log "decision-point probe on each pruned model (K=${PROBE_K:-4})"
+    run_lanes "$PRUNE_SWEEP" lane_sweep_probe
+    (cd "$REPO" && python3 -m lora.probe_decisions report "$OUT_DIR"/probe/samples_prune*.jsonl \
+       $(ls "$OUT_DIR"/probe/samples_qwen3-4b*.jsonl 2>/dev/null))
+  fi
+  log "scoring every level on the test split, seed $SWEEP_SEED, one level per GPU"
+  run_lanes "$PRUNE_SWEEP" lane_sweep_score
+  (cd "$REPO" && python3 -m lora.sweep_summary --out-dir "$OUT_DIR" --models "$OUT_MODELS" --prefix "$PREFIX" \
+     --scores "$SCORE_OUT" --levels $PRUNE_SWEEP | tee "$OUT_DIR/prune_sweep.md")
 }
 
 lane_prune_score() {
@@ -336,5 +419,6 @@ case "${1:-}" in
   score)    step_score ;;
   prune)    step_prune ;;
   prune_score) step_prune_score ;;
-  *) sed -n '2,32p' "$0"; exit 1 ;;
+  prune_sweep) step_prune_sweep ;;
+  *) sed -n '2,46p' "$0"; exit 1 ;;
 esac
