@@ -1,0 +1,56 @@
+<section id="pareto_memory" class="linen" data-transition="fade">
+<p class="eyebrow in" style="--i:0">Backup · Pareto</p>
+<h2 class="title in" style="--i:1;margin-bottom:20px">Peak memory against accuracy</h2>
+<p class="key fade" style="--i:2;margin:0 0 18px">Each point is one lineage step. Dashed line: the best trade-off (Pareto frontier). Crosses: dropped steps.</p>
+<div class="pchart">
+<svg class="fade" style="position:absolute;left:0;top:0;width:1664px;height:600px;--i:2" width="1664" height="600" viewBox="0 0 1664 600" aria-label="Pareto chart: per-turn accuracy against Peak llama-server memory on the Pi, MiB">
+<line x1="90" y1="508" x2="1620" y2="508" stroke="#E2E4E6" stroke-width="2"/>
+<line x1="90" y1="402" x2="1620" y2="402" stroke="#E2E4E6" stroke-width="2"/>
+<line x1="90" y1="296" x2="1620" y2="296" stroke="#E2E4E6" stroke-width="2"/>
+<line x1="90" y1="190" x2="1620" y2="190" stroke="#E2E4E6" stroke-width="2"/>
+<line x1="90" y1="84" x2="1620" y2="84" stroke="#E2E4E6" stroke-width="2"/>
+<line x1="166" y1="20" x2="166" y2="508" stroke="#EEF0F2" stroke-width="2"/>
+<line x1="549" y1="20" x2="549" y2="508" stroke="#EEF0F2" stroke-width="2"/>
+<line x1="932" y1="20" x2="932" y2="508" stroke="#EEF0F2" stroke-width="2"/>
+<line x1="1314" y1="20" x2="1314" y2="508" stroke="#EEF0F2" stroke-width="2"/>
+<line x1="90" y1="508" x2="1620" y2="508" stroke="#0F1B2D" stroke-width="2"/>
+<polyline points="199,291 418,240 759,225 1495,53" fill="none" stroke="#0B7A75" stroke-width="4" stroke-dasharray="12 9"/>
+<circle cx="861" cy="317" r="11" fill="#5F6B7A" stroke="#FBFCFD" stroke-width="3"/>
+<circle cx="1337" cy="335" r="11" fill="#5F6B7A" stroke="#FBFCFD" stroke-width="3"/>
+<circle cx="1120" cy="335" r="11" fill="#5F6B7A" stroke="#FBFCFD" stroke-width="3"/>
+<circle cx="1129" cy="275" r="11" fill="#5F6B7A" stroke="#FBFCFD" stroke-width="3"/>
+<circle cx="954" cy="300" r="11" fill="#5F6B7A" stroke="#FBFCFD" stroke-width="3"/>
+<path d="M365 466 L387 488 M365 488 L387 466" stroke="#66707C" stroke-width="5" stroke-linecap="round"/>
+<path d="M407 452 L429 474 M407 474 L429 452" stroke="#66707C" stroke-width="5" stroke-linecap="round"/>
+<circle cx="418" cy="240" r="11" fill="#0F1B2D" stroke="#FBFCFD" stroke-width="3"/>
+<path d="M1087 276 L1109 298 M1087 298 L1109 276" stroke="#66707C" stroke-width="5" stroke-linecap="round"/>
+<circle cx="759" cy="225" r="11" fill="#0F1B2D" stroke="#FBFCFD" stroke-width="3"/>
+<circle cx="199" cy="291" r="11" fill="#0F1B2D" stroke="#FBFCFD" stroke-width="3"/>
+<circle cx="1495" cy="53" r="16" fill="#0B7A75" stroke="#FBFCFD" stroke-width="3"/>
+</svg>
+<p class="tick" style="left:26px;top:493px;width:52px;text-align:right">40%</p>
+<p class="tick" style="left:26px;top:387px;width:52px;text-align:right">50%</p>
+<p class="tick" style="left:26px;top:281px;width:52px;text-align:right">60%</p>
+<p class="tick" style="left:26px;top:175px;width:52px;text-align:right">70%</p>
+<p class="tick" style="left:26px;top:69px;width:52px;text-align:right">80%</p>
+<p class="tick" style="left:116px;top:518px;width:100px;text-align:center">4,000</p>
+<p class="tick" style="left:499px;top:518px;width:100px;text-align:center">5,000</p>
+<p class="tick" style="left:882px;top:518px;width:100px;text-align:center">6,000</p>
+<p class="tick" style="left:1264px;top:518px;width:100px;text-align:center">7,000</p>
+<p class="axt" style="left:90px;top:556px;width:1530px;text-align:center">Peak llama-server memory on the Pi, MiB</p>
+<p class="pl" style="left:671px;top:303px">Baseline (BF16)</p>
+<p class="pl" style="left:1353px;top:321px">F16</p>
+<p class="pl" style="left:1080px;top:349px">Native build</p>
+<p class="pl" style="left:1143px;top:237px">Prompt cache</p>
+<p class="pl" style="left:934px;top:314px">Q8_0</p>
+<p class="pl drop" style="left:296px;top:461px">Q4_0</p>
+<p class="pl drop" style="left:440px;top:445px">Q4_K_M, no imatrix</p>
+<p class="pl front" style="left:318px;top:194px">Q4_K_M + imatrix</p>
+<p class="pl drop" style="left:948px;top:245px">8-bit KV, 32k</p>
+<p class="pl front" style="left:699px;top:239px">+ filter (Q8_0)</p>
+<p class="pl front" style="left:213px;top:301px">1.7B Q4 + filter</p>
+<p class="pl final" style="left:1345px;top:3px">4B final</p>
+
+</div>
+<aside>Backup for questions. Peak llama-server RSS on the Pi at 16k context, docs/lineage.md. RSS includes the memory-mapped model file, so it overstates pressure: at 16k the final stack still left 2.5 GB free (docs/pi_final_checks.md). Frontier: L8 (4,086 MiB, 60.5%) → L5c (4,658 MiB, 65.3%) → L7 (5,549 MiB, 66.7%) → L9 (7,472 MiB, 82.9%). Original: docs/figures/pareto_memory.png.</aside>
+</section>

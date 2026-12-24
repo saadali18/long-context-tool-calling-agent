@@ -1,0 +1,16 @@
+<section id="demo" class="dark" data-transition="fade" style="justify-content:center;align-items:center">
+<h2 class="in" style="font-family:'Archivo', Arial, sans-serif;font-size:200px;font-weight:700;letter-spacing:-0.02em;line-height:1;color:#FBFCFD;margin:0;--i:0">Demo</h2>
+<aside>On screen: just "Demo". What we ask: 1) What is SYNX trading at? 2) Add it to the watchlist and buy 12 at that exact price. 3) Message Alice (USR003): "Bought 12 SYNX today." Point at the dashboard: speed, cache reuse, memory and temperature, and pass or fail for each tool call.
+
+Demo plan for the 5-minute slot. Turn on the dashboard before the talk starts.
+
+Before the talk (about 10 minutes before our slot): start the server and the demo on the Pi with an 8k context, so the model is loaded and the cache warm-up (3,091 tokens, about 3 minutes) is already done. Open the dashboard on the laptop.
+
+Live: type turn 1 ourselves. Each turn takes about 3.5 minutes on the Pi (2 requests; about 80% of the time is the model writing its thinking at about 3 tokens/s), so we can show 1 turn live, maybe 2. While it runs, talk through the stats panel.
+
+Backup: if the Pi or Wi-Fi fails, play the recording of the same task (results/demo/demo_player.html, "skip long waits" + 2×, about 2 minutes). Recorded on 14 Dec: 3/3 turns passed, 96% of prompt tokens from the cache.
+
+The task (a1_demo_1, data/demo_tasks.jsonl, in no split): turn 1 get_stock_info SYNX; turn 2 add_to_watchlist + place_order 12 shares at the price from turn 1 (345.67); turn 3 send_message to USR003 "Bought 12 SYNX today."
+
+This satisfies the spec’s requirement of "a live demo of the final stack on the Pi on inputs outside your evaluation set".</aside>
+</section>

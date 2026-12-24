@@ -1,0 +1,23 @@
+<section id="compression" class="linen" data-transition="fade">
+<p class="eyebrow in" style="--i:0">07 · Compression</p>
+<h2 class="title in" style="--i:1">4-bit weights need our own importance matrix</h2>
+<div class="hbars">
+<div class="hrow in" style="--i:2"><p class="name">F16 (3.8 GiB)</p><div class="track"><div class="fill wipe" style="width:694px;--i:2"></div><p class="val">69.4%</p></div></div>
+<div class="hrow in" style="--i:3"><p class="name">Q8_0 (2.0 GiB)</p><div class="track"><div class="fill wipe" style="width:691px;--i:3"></div><p class="val">69.1%</p></div></div>
+<div class="hrow in" style="--i:4"><p class="name">Q4_K_M (1.2 GiB)</p><div class="track"><div class="fill mute wipe" style="width:616px;--i:4"></div><p class="val">61.6%</p></div></div>
+<div class="hrow in" style="--i:5"><p class="name">Q4_K_M + our imatrix (kept)</p><div class="track"><div class="fill rust wipe" style="width:653px;--i:5"></div><p class="val">65.3%</p></div></div>
+<div class="hrow in" style="--i:6"><p class="name">Q4_0 + our imatrix (1.1 GiB)</p><div class="track"><div class="fill mute wipe" style="width:547px;--i:6"></div><p class="val">54.7%</p></div></div>
+<div class="hrow in" style="--i:7"><p class="name">4-bit KV cache (dropped)</p><div class="track"><div class="fill mute wipe" style="width:319px;--i:7"></div><p class="val">31.9%</p></div></div>
+</div>
+<div class="spacer"></div>
+<aside>Rohan’s quantization study (results/quant/SUMMARY.md, section 5): every format run on the same 18 test tasks, 3 seeds, on a GPU with the same llama.cpp build.
+
+Read it top to bottom:
+- F16 69.4% and Q8_0 69.1%: 8-bit is free. We moved to Q8_0 on the Pi (lineage L4: 165 → 107 minutes).
+- Plain Q4_K_M drops to 61.6%.
+- Q4_K_M with an importance matrix built from our own agent traces gets back to 65.3%, at the same 1.2 GiB size. The imatrix tells the quantizer which weights matter most for our kind of text (tool schemas, JSON, tool calls), so they keep more precision. A generic imatrix gave 66.0% ± 7.2, so the two are close; we kept ours because it had the best call precision (0.793 vs 0.750).
+- Q4_0 is smaller but loses another 10 points, so we discarded it (L5a).
+- Quantizing the KV cache to 4 bits destroyed accuracy (31.9%); 8-bit KV with a 32k context was also worse (60.8%), so we kept the cache in F16 (L6).
+
+Important: these numbers are before the tool-output filter. The filter adds about 5 points on top (next slide).</aside>
+</section>

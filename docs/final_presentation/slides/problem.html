@@ -1,0 +1,30 @@
+<section id="problem" data-transition="fade">
+<p class="eyebrow in" style="--i:0">01 · The problem</p>
+<h2 class="title in" style="--i:1">An agent that keeps calling tools, on a small computer</h2>
+<div class="loop in" style="--i:2">
+<div class="step"><p class="n">1</p><p class="t">User asks for a multi-step task</p></div>
+<x-shape kind="arrow-right" class="loop-arrow"></x-shape>
+<div class="step"><p class="n">2</p><p class="t">Model writes a tool call</p></div>
+<x-shape kind="arrow-right" class="loop-arrow"></x-shape>
+<div class="step"><p class="n">3</p><p class="t">Tool runs on the Pi</p></div>
+<x-shape kind="arrow-right" class="loop-arrow"></x-shape>
+<div class="step"><p class="n">4</p><p class="t">Its output joins the context</p></div>
+</div>
+<div class="loopback fade" style="--i:3">
+<svg aria-label="Hand-drawn arrow looping from step 4 back to step 1" width="1636" height="104" viewBox="0 0 1636 104" style="position:absolute;left:0;top:0;width:1636px;height:104px"><path d="M1466 4 C1470 50 1432 76 1340 81 C1060 92 760 74 470 84 C300 89 186 70 172 10" fill="none" stroke="#5F6B7A" stroke-width="4" stroke-linecap="round"/><path d="M150 34 L171 7 L195 31" fill="none" stroke="#5F6B7A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<p class="loopback-label" style="position:absolute;left:578px;top:52px;width:480px">repeat until the task is done</p>
+</div>
+<div class="spacer"></div>
+<div class="nums">
+<div class="num in" style="--i:4"><p class="big">8 GB</p><p class="label">RAM, 4 CPU cores, no GPU</p></div>
+<div class="num in" style="--i:5"><p class="big rust">≈8,000</p><p class="label">tokens from single tool call</p></div>
+<div class="num in" style="--i:6"><p class="big">30</p><p class="label">tool schemas the model reads every turn</p></div>
+</div>
+<aside>The task: run a tool-calling agent fully on a Raspberry Pi 5 (8 GB), on long multi-turn sessions, and make it fast enough and accurate enough to use.
+
+Why it is hard: every tool output is added to the context, so each request is longer than the last. On a CPU, reading those tokens (prefill) is slow, and the memory for the context (KV cache) grows with every token.
+
+Numbers: one get_stock_info output is about 8,000 tokens for task 100 (docs/task7_tool_output_filter.md, line 57). The 30 tool schemas are about 3,200 tokens (README.md, line 156). The Pi 5 has a 4-core Cortex-A76 CPU and 8 GB of RAM, and we used no accelerator.
+
+Say in one line: "So the two enemies are tokens we re-read, and tokens we don’t need."</aside>
+</section>

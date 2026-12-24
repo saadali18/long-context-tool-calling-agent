@@ -1,0 +1,18 @@
+<section id="runtime" data-transition="fade">
+<p class="eyebrow in" style="--i:0">06 · Runtime</p>
+<h2 class="title in" style="--i:1">Same model, 10× faster before any compression</h2>
+<div class="spacer"></div>
+<div class="row big">
+<div class="card in" style="--i:2"><p class="tag">F16 instead of BF16</p><p class="figure">6.8×</p><p class="body">The Pi’s cores have no BF16 math. F16 runs natively.</p></div>
+<div class="card in" style="--i:3"><p class="tag">Split the threads</p><p class="figure">4 + 2</p><p class="body">Prefill on 4 cores (21 vs 11 tok/s). Decode on 2 cores: same speed, less heat.</p></div>
+<div class="card in" style="--i:4"><p class="tag">Prompt cache</p><p class="figure">1.5×</p><p class="body">Prefill only the new tokens of each request. 704 of 704 requests reused the old prompt.</p></div>
+</div>
+<div class="spacer"></div>
+<aside>Three changes that don’t touch the model’s weights in a lossy way.
+
+1. F16 instead of BF16 (lineage L1): 1,752 → 259 minutes, 6.8× faster. The A76 has native FP16 arithmetic but no BF16, so BF16 had been emulated.
+
+2. Native build and thread split (L2): -t 2 for generation, -tb 4 for prefill, flash attention off. Flash attention was re-checked on the final 4B overnight (19–20 Dec, llama-bench, 4 threads): with it on, decode drops to 1.18 vs 3.06 tok/s at 4k and 0.63 vs 2.21 at 8k (2.6–3.5× slower); it is only about 3% faster with an empty context, and our sessions start with 3,091 tokens. We measured on the 4B model with llama-bench: prefill 20.84 tok/s on 4 threads vs 11.17 on 2; generation 4.70 tok/s on 4 threads vs 4.85 on 2. Generation is limited by memory bandwidth, so extra cores add only heat. During runs, prefill on 4 threads averaged 81.2 °C and generation on 2 threads 71.5 °C with no throttling. Maria checked this and agreed with the setting. Core pinning was tried and gave nothing.
+
+3. Prompt caching (L3): our harness keeps the server’s cache valid, so each request only processes the newly added tokens. 250 → 165 minutes. We checked the chat template never rewrites earlier text: 704/704 consecutive request pairs reused the entire previous prompt (scripts/check_cache_prefix.py). In the demo recording 96% of prompt tokens came from the cache. Accuracy went 56.3% → 62.0%; the weights are the same, so treat that as seed noise (the spread is about ± 8 points).</aside>
+</section>

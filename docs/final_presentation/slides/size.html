@@ -1,0 +1,23 @@
+<section id="size" class="linen" data-transition="fade">
+<p class="eyebrow in" style="--i:0">09 · Model size</p>
+<h2 class="title in" style="--i:1">A bigger model in 4 bits beat a smaller one in 16</h2>
+<div class="spacer"></div>
+<div class="row big">
+<div class="card in" style="--i:2"><p class="tag">Qwen3-1.7B · F16</p><p class="figure">66.7%</p><p class="body">3.8 GiB of weights</p></div>
+<div class="card in" style="--i:3"><p class="tag">Qwen3-1.7B · Q4_K_M</p><p class="figure">60.5%</p><p class="body">1.2 GiB · 23 min on the Pi</p></div>
+<div class="card in" style="--i:4" ><p class="tag">Qwen3-4B · Q4_K_M · chosen</p><p class="figure rust">82.9%</p><p class="body">2.3 GiB · 63 min on the Pi</p></div>
+</div>
+<div class="spacer"></div>
+<p class="note fade" style="--i:5">All with the filter and our imatrix. Per-turn accuracy, 18 tasks, 3 seeds. 4B sessions fully passed: 30 of 54.</p>
+<aside>Once the filter and the 4-bit recipe were in place, we had memory to spare, so we asked: is a bigger model in 4 bits better than a smaller model at full precision?
+
+Answer: yes, by a lot. Qwen3-4B at Q4_K_M + our imatrix (2.3 GiB) scores 82.9% ± 1.3 per turn and passes 30/54 sessions. Qwen3-1.7B at F16 (3.8 GiB, bigger file) scores 66.7%, and at Q4_K_M 60.5% ± 2.3.
+
+The cost is time: the 4B takes 63.2 minutes for the 4 Pi tasks vs 22.6 for the 1.7B Q4 (2.8×), and 7.6 vs 2.7 kJ per session. Still 28× faster than the baseline.
+
+Memory: with a 16k context the final stack peaks at 7.4 GB RSS on the 8 GB Pi, lowest free memory 2.5 GiB. For the demo we use an 8k context: 6.3 GB peak, same speed (docs/pi_final_checks.md).
+
+The filter matters even more for the 4B: without it the same 4B model scored 68.4% with 17/54 sessions aborted.
+
+Pi check of the final stack: 84.2% per turn on all 18 tasks (11/18 sessions), 8.2 hours.</aside>
+</section>

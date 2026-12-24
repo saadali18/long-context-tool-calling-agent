@@ -1,0 +1,19 @@
+<section id="baseline" class="linen" data-transition="fade">
+<p class="eyebrow in" style="--i:0">04 · Baseline</p>
+<h2 class="title in" style="--i:1">The baseline worked, but far too slowly</h2>
+<p class="lead in" style="--i:2">Qwen3-1.7B in BF16, default llama.cpp build, and a client that re-sends the whole chat on every request.</p>
+<div class="spacer"></div>
+<div class="nums huge">
+<div class="num in" style="--i:3"><p class="big rust">29 h</p><p class="label">for 4 test tasks on the Pi (1,752 min)</p></div>
+<div class="num in" style="--i:4"><p class="big rust">199 kJ</p><p class="label">of energy per session</p></div>
+<div class="num in" style="--i:5"><p class="big">58%</p><p class="label">of turns correct (8 of 54 sessions fully passed)</p></div>
+</div>
+<div class="spacer"></div>
+<aside>Keep this to 30 seconds; the teacher asked groups to move quickly past the baseline.
+
+Baseline setup (docs/lineage.md, row L0): Qwen3-1.7B, BF16 weights (3.8 GiB), llama.cpp default build, thinking on, a stateless client that re-sends the full conversation on every request with no prompt caching.
+
+Why so slow: (1) the Pi 5’s Cortex-A76 cores have no BF16 instructions, so BF16 math is emulated; (2) every request re-reads the entire history, so a long session reads the same tokens again and again.
+
+Numbers: 1,752.1 minutes for tasks 100, 104, 132 and 143 (about 29 hours). 199.1 kJ per session. Accuracy 58.0% ± 6.2% per turn, 8/54 sessions (GPU, 3 seeds, 18 tasks). Peak memory 5.8 GB.</aside>
+</section>

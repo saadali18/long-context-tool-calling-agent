@@ -1,0 +1,36 @@
+<section id="architecture" data-transition="fade">
+<p class="eyebrow in" style="--i:0">03 · The system</p>
+<h2 class="title in" style="--i:1">Everything runs on the Pi</h2>
+<div class="arch">
+<div class="frame fade" style="left:290px;width:1374px;--i:1;transform:translate(0, 1px)"><p class="frame-label">Raspberry Pi 5 · 8 GB</p></div>
+<div class="node in" style="left:0;top:85px;width:230px;height:210px;--i:2"><p class="k">User</p><p class="t">You</p><p class="d">ask, then get the answer</p></div>
+<div class="node in" style="left:350px;top:80px;width:480px;height:220px;--i:3"><p class="k">Agent loop</p><p class="t">Python harness</p><p class="d">keeps the history, sends only what’s new</p></div>
+<div class="node hero in" style="left:1120px;top:80px;width:500px;height:220px;--i:4"><p class="k">Model server</p><p class="t">llama.cpp · Qwen3-4B</p><p class="d">Q4_K_M + our imatrix, prompt cache, 16k context</p></div>
+<div class="node in" style="left:1120px;top:390px;width:500px;height:220px;--i:5"><p class="k">Tools</p><p class="t">BFCL tools</p><p class="d">TradingBot + MessageAPI, run locally</p></div>
+<div class="node accent in" style="left:350px;top:390px;width:480px;height:220px;--i:6"><p class="k">Context control</p><p class="t">Tool-output filter</p><p class="d">lists → first 20 items, text → 300 characters</p></div>
+<svg class="fade" style="position:absolute;left:0;top:0;width:1664px;height:640px;--i:7" width="1664" height="640" viewBox="0 0 1664 640" aria-label="Arrows: user to harness and back; harness to model; model to tools; tools to filter; filter back to harness">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#5F6B7A"/></marker></defs>
+<line x1="238" y1="190" x2="340" y2="190" stroke="#5F6B7A" stroke-width="4" marker-start="url(#ah)" marker-end="url(#ah)"/>
+<line x1="838" y1="190" x2="1110" y2="190" stroke="#5F6B7A" stroke-width="4" marker-end="url(#ah)"/>
+<line x1="1370" y1="308" x2="1370" y2="380" stroke="#5F6B7A" stroke-width="4" marker-end="url(#ah)"/>
+<line x1="1112" y1="500" x2="840" y2="500" stroke="#5F6B7A" stroke-width="4" marker-end="url(#ah)"/>
+<line x1="590" y1="382" x2="590" y2="310" stroke="#5F6B7A" stroke-width="4" marker-end="url(#ah)"/>
+</svg>
+<p class="flow-label fade" style="left:880px;top:140px;--i:8;width:251px;box-sizing:border-box;transform:translate(-45px, 11px)">new tokens processing</p>
+<p class="flow-label fade" style="left:1392px;top:326px;--i:8">tool call</p>
+<p class="flow-label fade" style="left:912px;top:450px;--i:8">raw output</p>
+<p class="flow-label fade" style="left:612px;top:326px;--i:8">≈20× smaller</p>
+<p class="hand fade" style="position:absolute;left:846px;top:318px;width:250px;text-align:center;--i:9">every turn</p>
+</div>
+<aside>Walk the loop clockwise, about one minute.
+
+1. The user types a request. The Python harness (harness/runner.py) keeps the whole conversation.
+2. It sends it to llama-server (llama.cpp, commit efbf6e80a) running Qwen3-4B, quantized to Q4_K_M with an importance matrix built from our own agent traces (2.3 GiB file). Because the prompt is the same as last time plus a bit more, the server’s prompt cache reuses all earlier tokens and only reads the new ones. We checked this: 704 of 704 consecutive requests reused the whole previous prompt (scripts/check_cache_prefix.py).
+3. The model answers with a tool call. The harness runs it on the BFCL TradingBot / MessageAPI backends, locally.
+4. Before the tool output goes back into the context, our filter trims it: lists keep the first 20 items, strings keep 300 characters (harness/context_filter.py). Task 100: about 8,000 tokens → about 480.
+5. Repeat until the model gives a final answer.
+
+Server flags: -t 2 -tb 4 (2 threads for generation, 4 for prefill), -fa off, --jinja, -np 1, --cache-ram 0, -c 16384 for evaluation (8192 for the demo, to save memory).
+
+Nothing leaves the Pi: no cloud calls.</aside>
+</section>

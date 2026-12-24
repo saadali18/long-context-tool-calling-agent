@@ -1,0 +1,43 @@
+<section id="journey" data-transition="fade">
+<p class="eyebrow in" style="--i:0">05 · Baseline to final</p>
+<h2 class="title in" style="--i:1">From 29 hours to about one hour</h2>
+<div class="chart">
+<div class="axis"></div>
+<p class="acc fade" style="left:29px;top:0;--i:0">58%</p>
+<p class="acc fade" style="left:237px;top:0;--i:1">56%</p>
+<p class="acc fade" style="left:445px;top:0;--i:2">56%</p>
+<p class="acc fade" style="left:653px;top:0;--i:3">62%</p>
+<p class="acc fade" style="left:861px;top:0;--i:4">60%</p>
+<p class="acc fade" style="left:1069px;top:0;--i:5">67%</p>
+<p class="acc fade" style="left:1277px;top:0;--i:6">61%</p>
+<p class="acc final fade" style="left:1485px;top:0;--i:7">83%</p>
+<div class="bar-col grow" style="left:9px;width:190px;--i:0"><p class="bar-val">29.2 h</p><div class="bar" style="height:370px"><p class="bar-model">1.7B</p></div></div>
+<div class="bar-col grow" style="left:217px;width:190px;--i:1"><p class="bar-val">4.3 h</p><div class="bar" style="height:233px"><p class="bar-model">1.7B</p></div></div>
+<div class="bar-col grow" style="left:425px;width:190px;--i:2"><p class="bar-val">4.2 h</p><div class="bar" style="height:231px"><p class="bar-model">1.7B</p></div></div>
+<div class="bar-col grow" style="left:633px;width:190px;--i:3"><p class="bar-val">2.8 h</p><div class="bar" style="height:201px"><p class="bar-model">1.7B</p></div></div>
+<div class="bar-col grow" style="left:841px;width:190px;--i:4"><p class="bar-val">1.8 h</p><div class="bar" style="height:170px"><p class="bar-model">1.7B</p></div></div>
+<div class="bar-col grow" style="left:1049px;width:190px;--i:5"><p class="bar-val">0.7 h</p><div class="bar" style="height:105px"><p class="bar-model">1.7B</p></div></div>
+<div class="bar-col grow" style="left:1257px;width:190px;--i:6"><p class="bar-val">0.4 h</p><div class="bar" style="height:58px"><p class="bar-model">1.7B</p></div></div>
+<div class="bar-col grow" style="left:1465px;width:190px;--i:7"><p class="bar-val">1.1 h</p><div class="bar final" style="height:132px"><p class="bar-model">4B</p></div></div>
+<p class="bar-name fade" style="left:9px;width:190px;--i:0">Baseline BF16</p>
+<p class="bar-name fade" style="left:217px;width:190px;--i:1">F16 weights</p>
+<p class="bar-name fade" style="left:425px;width:190px;--i:2">Native build + threads</p>
+<p class="bar-name fade" style="left:633px;width:190px;--i:3">Prompt cache</p>
+<p class="bar-name fade" style="left:841px;width:190px;--i:4">Q8_0 weights</p>
+<p class="bar-name fade" style="left:1049px;width:190px;--i:5">Tool-output filter</p>
+<p class="bar-name fade" style="left:1257px;width:190px;--i:6">Q4_K_M + imatrix</p>
+<p class="bar-name fade" style="left:1465px;width:190px;--i:7;transform:translate(0, 17px)">Qwen3-4b-Q4_K_M (final)</p>
+<p class="hand fade" style="position:absolute;left:1150px;top:170px;width:500px;text-align:center;--i:9"></p>
+</div>
+<aside>Each bar is one change we kept, in the order we made it. The first seven bars (grey) are all Qwen3-1.7B, each keeping every change before it; only the last bar (teal) is Qwen3-4B. Bar height = wall-clock hours for the same 4 test tasks on the Pi (100, 104, 132, 143). The scale is logarithmic, otherwise the baseline hides every other bar. Pills = per-turn accuracy on the 18 test tasks (GPU, 3 seeds).
+
+Numbers in hours, with the minutes from docs/lineage.md (rows L0–L9) in brackets: baseline 29.2 h (1,752 min) → F16 4.3 h (259) → native build and thread split 4.2 h (250) → prompt cache 2.8 h (165) → Q8_0 1.8 h (107) → tool-output filter 0.7 h (43) → Q4_K_M + our imatrix 0.4 h (23, 1.7B) → final Qwen3-4B Q4_K_M 1.1 h (63).
+
+Two pills come from a related run: "Native build + threads" reuses the F16 accuracy (same weights; runtime settings change speed, not answers), and "Tool-output filter" is F16 + filter on the GPU, while its bar is Q8_0 + filter on the Pi (Q8_0 and F16 score 69.1% vs 69.4% in the quant study).
+
+The key decision is the last bar. The fastest stack was the 1.7B at 0.4 hours (23 minutes), but only 60.5% accurate. Switching to the 4B model costs 2.8× the time (still 28× faster than the baseline) and gives 82.9%. We chose accuracy, because a fast agent that gets a third of turns wrong is not useful.
+
+Energy follows the same shape: 199 kJ per session at baseline, 7.6 kJ final (26× less).
+
+The next four slides explain each group of bars.</aside>
+</section>
