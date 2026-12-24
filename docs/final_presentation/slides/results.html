@@ -1,0 +1,28 @@
+<section id="results" class="dark" data-transition="fade">
+<p class="eyebrow in" style="--i:0">10 · Final results</p>
+<h2 class="title in" style="--i:1">The final stack on the Pi</h2>
+<div class="recipe in" style="--i:2">
+<p class="pill">Qwen3-4B</p><p class="pill">Q4_K_M + our imatrix</p><p class="pill">prompt cache</p><p class="pill">tool-output filter</p><p class="pill">2 + 4 threads</p>
+</div>
+<div class="spacer"></div>
+<div class="nums">
+<div class="num in" style="--i:3"><p class="big">82.9%</p><p class="label">of turns correct (was 58%)</p></div>
+<div class="num in" style="--i:4"><p class="big">28×</p><p class="label">faster: 1,752 → 63 min</p></div>
+<div class="num in" style="--i:5"><p class="big">26×</p><p class="label">less energy per session</p></div>
+<div class="num in" style="--i:6"><p class="big">7.4 GB</p><p class="label">peak memory, under 8 GB</p></div>
+</div>
+<div class="spacer"></div>
+<aside>The one slide to remember.
+
+Accuracy: 82.9% ± 1.3% per turn, 30/54 sessions fully passed (GPU, 3 seeds, 18 test tasks). We also ran all 18 tasks on the Pi itself once: 84.2% per turn, 11/18 sessions, 8.2 hours.
+
+Speed: 63.2 minutes for the 4 Pi tasks vs 1,752.1 at baseline (27.7×). About 379 seconds per turn. First response after loading: about 5 minutes.
+
+Energy: 7.6 kJ per session vs 199.1 kJ (26×).
+
+Memory: peak RSS 7.4 GB at 16k context; 6.3 GB at 8k (demo).
+
+Honest limits: the CPU still reaches 85.6 °C and throttles on long prefill (all 4 tasks touched the limit) with the stock cooler. Most time per turn is the model writing its thinking at about 3 tokens/s.
+
+Full step-by-step table with every number: docs/lineage.md and the backup slide at the end.</aside>
+</section>

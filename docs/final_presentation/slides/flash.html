@@ -1,0 +1,27 @@
+<section id="flash" class="linen" data-transition="fade">
+<p class="eyebrow">Backup · Flash attention</p>
+<h2 class="title" style="margin:0 0 20px">Flash attention slows long conversations, so it’s off</h2>
+<p class="key" style="margin:0 0 28px">Tokens written per second on the Pi. Higher is faster. Bold rows are what we use.</p>
+<table class="ltbl" style="font-size:30px">
+<tr><th>Model</th><th>Flash attention</th><th class="r">Empty chat</th><th class="r">4k tokens</th><th class="r">8k tokens</th></tr>
+<tr class="final"><td>1.7B</td><td>Off</td><td class="r">3.34</td><td class="r">2.81</td><td class="r">2.38</td></tr>
+<tr><td>1.7B</td><td>On</td><td class="r">3.42</td><td class="r">1.83</td><td class="r">1.19</td></tr>
+<tr class="final"><td>4B (final)</td><td>Off</td><td class="r">4.67</td><td class="r">3.06</td><td class="r">2.21</td></tr>
+<tr><td>4B (final)</td><td>On</td><td class="r">4.84</td><td class="r">1.18</td><td class="r">0.63</td></tr>
+</table>
+<p class="note" style="margin-top:36px">At 8k tokens, flash attention is <b>2× slower</b> on the 1.7B and <b>3.5× slower</b> on the 4B. Our chats never start empty (the tool descriptions alone are about 3,000 tokens).</p>
+<aside>Backup slide for questions, not presented.
+
+What the numbers are: how many tokens (roughly words) the Pi writes per second. The columns are how long the conversation already is. A longer conversation makes each new word slower, because the model looks back at everything before it.
+
+Takeaway: with an empty chat, flash attention is about the same (3% faster). Once the chat is long, it is much slower. Our sessions start at about 3,000 tokens, so it only hurts us. We turned it off in step L2.
+
+It does not change the answers, only the speed: it computes the same attention in a different order. That is why it had no full accuracy run of its own.
+
+It also blocks a compressed KV cache: llama.cpp only allows a quantized V cache with flash attention on (src/llama-context.cpp: "quantized V cache requires flash_attn to be enabled"). So the compressed cache inherits this slowdown.
+
+Sources:
+- 1.7B: results/bench_fa_f16.txt (llama-bench, F16, 4 threads, tg64 at depth 0 / 4096 / 8192).
+- 4B: Maria's overnight bench on the final Q4_K_M + imatrix model, 19–20 Dec (llama-bench, 4 threads, -ub 128, tg64 at depth 0 / 4096 / 8192). Files are on the Pi, not yet committed.
+- Reading prompts (pp512) is almost the same either way: 4B at 8k, 7.61 off vs 6.98 on.</aside>
+</section>

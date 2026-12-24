@@ -1,0 +1,26 @@
+<section id="lineage" class="linen" data-transition="fade">
+<p class="eyebrow">Stats</p>
+<h2 class="title" style="margin:0 0 28px">Every step, with its numbers</h2>
+<table class="ltbl tight">
+<tr><th>Step</th><th>Change</th><th class="r">Min, 4 tasks</th><th class="r">kJ / session</th><th class="r">Peak MB</th><th class="r">Accuracy</th><th>Result</th></tr>
+<tr><td>L0</td><td>Baseline: 1.7B BF16, stateless client</td><td class="r">1,752</td><td class="r">199.1</td><td class="r">5,815</td><td class="r">58.0%</td><td>baseline</td></tr>
+<tr><td>L1</td><td>F16 weights</td><td class="r">259</td><td class="r">31.9</td><td class="r">7,059</td><td class="r">56.3%</td><td>kept</td></tr>
+<tr><td>L2</td><td>Native build, -t 2 -tb 4</td><td class="r">250</td><td class="r">30.7</td><td class="r">6,494</td><td class="r">56.3%</td><td>kept</td></tr>
+<tr><td>L3</td><td>Prompt caching</td><td class="r">165</td><td class="r">18.2</td><td class="r">6,516</td><td class="r">62.0%</td><td>kept</td></tr>
+<tr><td>L4</td><td>Q8_0 weights</td><td class="r">107</td><td class="r">11.4</td><td class="r">6,060</td><td class="r">59.6%</td><td>kept</td></tr>
+<tr><td>L5a</td><td>Q4_0 weights</td><td class="r">52</td><td class="r">5.8</td><td class="r">4,548</td><td class="r">42.9%</td><td>dropped</td></tr>
+<tr><td>L5b</td><td>Q4_K_M, no imatrix</td><td class="r">69</td><td class="r">7.9</td><td class="r">4,657</td><td class="r">44.2%</td><td>dropped</td></tr>
+<tr><td>L6</td><td>KV cache Q8_0 + 32k context</td><td class="r">42</td><td class="r">9.3</td><td class="r">6,435</td><td class="r">60.8%</td><td>dropped</td></tr>
+<tr><td>L7</td><td>Tool-output filter (on Q8_0)</td><td class="r">43</td><td class="r">4.6</td><td class="r">5,549</td><td class="r">66.7%</td><td>kept</td></tr>
+<tr><td>L8</td><td>1.7B Q4_K_M + our imatrix + filter</td><td class="r">23</td><td class="r">2.7</td><td class="r">4,086</td><td class="r">60.5%</td><td>kept</td></tr>
+<tr class="final"><td>L9</td><td>4B Q4_K_M + our imatrix + filter</td><td class="r">63</td><td class="r">7.6</td><td class="r">7,472</td><td class="r">82.9%</td><td>final</td></tr>
+<tr><td>L11</td><td>4B, 2 layers pruned + LoRA repair</td><td class="r">75</td><td class="r">8.5</td><td class="r">7,097</td><td class="r">80.3%</td><td>dropped</td></tr>
+</table>
+<aside>Backup slide for questions, not presented. Source: docs/lineage.md (built by scripts/build_lineage.py).
+
+Minutes, energy and peak memory are measured on the Pi on tasks 100, 104, 132 and 143. Accuracy is per turn on the 18 test tasks, GPU, 3 seeds, except L5c (Q4_K_M + imatrix without the filter, 65.3%, Kaggle quant study) and L6 (60.8%, Kaggle quant study). L1 and L2 use the same weights, so they share one accuracy run.
+
+Not shown here: L5c (Q4_K_M + our imatrix, no filter: 65.0 min, 7.5 kJ), L10 (Q3_K_M on the 4B: 132 min, dropped), L11 is now shown: 2 of 36 layers pruned + LoRA repair by distillation from the full 4B. Pi run 20 Dec: 74.5 min, 8.5 kJ per session, 7,097 MiB peak. Accuracy 80.3% (Kaggle, 18 tasks × 3 seeds); without the repair 73.7%. Explored on the side: KIVI (PR #44) and LoRA (PR #46).
+
+Why L9 has more memory than L8: the 4B weights are 2.3 GiB vs 1.2 GiB, and its KV cache per token is larger.</aside>
+</section>

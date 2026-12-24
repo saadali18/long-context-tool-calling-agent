@@ -1,0 +1,41 @@
+<section id="tried" data-transition="fade">
+<p class="eyebrow in" style="--i:0">12 · Tried, not adopted</p>
+<h2 class="title in" style="--i:1">What we tried that didn’t make the cut</h2>
+<div class="trows">
+<div class="trow in" style="--i:2"><p class="idea">3-bit weights (Q3_K_M)</p><p class="res">Slower on the Pi (534 vs 401 min), fewer turns right (84% vs 89%)</p><p class="pill rust">slower</p></div>
+<div class="trow in" style="--i:3"><p class="idea">Layer pruning (Task 6)</p><p class="res">2 of 36 layers removed + repaired: 80.3% vs 82.9%. On the Pi: 8% faster per token, but slower per task (75 vs 63 min)</p><p class="pill rust">accuracy drop</p></div>
+<div class="trow in" style="--i:4"><p class="idea">LoRA self-distillation</p><p class="res">85.5% ± 3.7 vs 82.9% ± 1.3: inside the noise</p><p class="pill">no clear gain</p></div>
+<div class="trow in" style="--i:5"><p class="idea">KIVI cache quantization</p><p class="res">68% less cache memory, but recalled early details in 1 of 9 sessions vs 3; long memory issue</p><p class="pill">not in llama.cpp</p></div>
+<div class="trow in" style="--i:6"><p class="idea">Compressed KV cache</p><p class="res">Final 4B at 8k: 8-bit writes 1.1 vs 2.2 tok/s, reads prompts 5× slower; 4-bit: 31.9% accuracy</p><p class="pill rust">slower</p></div>
+</div>
+<div class="spacer"></div>
+<aside>Be open about these; each one is a real experiment with numbers.
+
+1. Q3_K_M on the 4B (Eman’s file, Pi, same 15 tasks): turns 52/62 (83.9%) vs 55/62 (88.7%) for Q4; sessions 8 vs 10 of 15; 534 vs 401 minutes. It is smaller (peak 6.0 vs 7.6 GB) and cooler (76 vs 86 °C), but 3-bit math is slower on ARM: prefill 8.4 vs 13.3 tok/s, generation 2.47 vs 2.78. So it saves memory we don’t need and costs time and accuracy. Note: lower bit-width is not a requirement of our project (A1).
+
+2. Task 6, structured pruning (Maria, ShortGPT block-influence ranking, lora/prune_layers.py, Kaggle GPU). First sweep, 1 seed: removing 2/4/6/8 of 36 layers gave 75.0% / 42.1% / 19.7% / 0%, so we kept going only with 2 layers (layers 31 and 32).
+
+Final check, 18 test tasks × 3 seeds, same scorer as everything else:
+- Full 4B (our final): 82.9%, 30/54 sessions.
+- 2 layers removed, no repair: 73.7%, 21/54.
+- 2 layers removed, then repaired: 80.3%, 27/54. The repair is a LoRA fine-tune (rank 16) where the full 4B is the teacher and the pruned model learns to copy its answers (knowledge distillation).
+
+The repair wins back most of the loss, but it is still 2.6 points below the full model, and the file is only 5% smaller (2.21 vs 2.32 GiB; 34 of 36 layers, so about 5% less work per token). Not worth the accuracy. Not adopted.
+
+On the Pi (20 Dec, repaired model, same settings as the final 4B: 16k, -t 2 -tb 4, flash attention off, prompt cache, filter):
+- Speed test, empty context: reading 23.0 vs 20.9 tok/s (+10%), writing 5.23 vs 4.85 tok/s (+8%).
+- 4 Pi tasks (100, 104, 132, 143): 74.5 vs 63.2 minutes in total, 8.5 vs 7.6 kJ per session, peak 7,097 vs 7,472 MiB, 6/10 turns passed (same as the final 4B).
+- Per task: 100: 12.3 vs 14.5 min; 104: 19.4 vs 20.5; 132: 11.6 vs 10.0; 143: 31.2 vs 18.2. Task 143 took much longer because the model made 3 extra wrong calls, so it ran more steps.
+
+So pruning is a little faster per token, but the less accurate model wastes that on extra steps: not faster per task, and less accurate. Not adopted.
+
+Don't quote the speed test's 4,096-token numbers (1.07 tok/s): that command left llama-bench's default flash attention on (auto), so they aren't comparable with ours. Files on the Pi: results/bench_4b_*prune2*.txt and results/pi_qwen3_4b_prune2_kd_q4_k_m_*.
+
+3. LoRA self-distillation (Eman): fine-tuned the 4B on its own correct dev-set answers (rank 16), then re-quantized. 85.5% ± 3.7 (2 seeds) vs 82.9% ± 1.3: the difference is inside the spread, so not worth the extra step.
+
+4. KIVI (Rohan, GPU simulation on the 1.7B): 4-bit keys per channel and values per token. 35.7 KiB per token, 68% smaller than F16. But early-detail tasks passed 1/9 vs 3/9, and llama.cpp has no KIVI kernels, so it can’t run on the Pi.
+
+5. Compressed KV cache. Re-checked on the final 4B overnight (19–20 Dec, llama-bench on the Pi, 4 threads, decode / prefill at 8k tokens of context): our 16-bit cache with flash attention off 2.21 / 7.61 tok/s; 8-bit K + V (needs flash attention on) 1.10 / 1.37; 4-bit K + V 1.91 / 2.66. It saves up to about 2 GB of memory (peak 7,648 → 5,660 MiB), which we don't need. Accuracy (1.7B quant study): 8-bit 61.0%, 4-bit 31.9% vs 65.3%. The 8-bit cache with 32k context (lineage L6) gave 60.8%; the filter solved overflow without that cost. Files: results/bench_4b_kv*.txt (on the Pi, to be committed); details in the Q&A doc, Task 4 section.
+
+Next steps: about 80% of each demo turn is the model writing its thinking at about 3 tok/s, so a thinking budget (or thinking off, after measuring accuracy) is the biggest lever. Speculative decoding with Qwen3-0.6B as a draft model. Grammar-constrained decoding so tool calls are always valid JSON. Active cooling to stop the throttling at 85 °C.</aside>
+</section>

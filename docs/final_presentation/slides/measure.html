@@ -1,0 +1,19 @@
+<section id="measure" class="linen" data-transition="fade">
+<p class="eyebrow in" style="--i:0">02 · How we measured</p>
+<h2 class="title in" style="--i:1">Long BFCL sessions, scored turn by turn</h2>
+<div class="spacer"></div>
+<div class="row big">
+<div class="card in" style="--i:2"><p class="figure">18</p><h3>test sessions</h3><p class="body">13 from BFCL long-context (TradingBot + MessageAPI) and 5 we wrote</p></div>
+<div class="card in" style="--i:3"><p class="figure">3 seeds</p><h3>for accuracy</h3><p class="body">a turn passes when its tool calls match the ground truth; run on a GPU</p></div>
+<div class="card in" style="--i:4"><p class="figure rust">4 tasks</p><h3>timed on the Pi</h3><p class="body">minutes, energy, peak memory and temperature for every change</p></div>
+</div>
+<div class="spacer"></div>
+<p class="note fade" style="--i:5">Two scores: <b>per-turn accuracy</b> and <b>session success</b> (every turn of a session passes).</p>
+<aside>Benchmark: BFCL multi-turn long-context, the TradingBot and MessageAPI tool sets (30 tools). We split the tasks into train/dev/test (splits/, docs/long_task_split.md). The test split is 13 BFCL tasks plus 5 long tasks we wrote ourselves (a1_*), 3 of which need a detail from early in the session ("early detail" tasks).
+
+Accuracy runs: the same harness, same llama.cpp build and same GGUF files, but on a GPU, 3 seeds each, 18 tasks, so 54 sessions per setting. The Pi is far too slow to run every setting this way (a full 18-task run on the Pi took 8.2 hours for the final stack).
+
+Pi runs: 4 fixed test tasks (100, 104, 132, 143) for every change, end to end. We log wall time, energy, peak memory (RSS) and CPU temperature (docs/lineage.md).
+
+We also confirmed the final stack on the Pi itself: 84.2% per turn on 18 tasks (11/18 sessions).</aside>
+</section>

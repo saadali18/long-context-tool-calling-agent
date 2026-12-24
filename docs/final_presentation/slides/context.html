@@ -1,0 +1,25 @@
+<section id="context" data-transition="fade">
+<p class="eyebrow in" style="--i:0">08 · Context management</p>
+<h2 class="title in" style="--i:1">Trim tool outputs before the model reads them</h2>
+<div class="ba" style="min-height:250px">
+<div class="box before in" style="--i:2"><p class="cap">What the tool returns · 3,488 characters</p><p class="mono">['NVDA', 'JHGUN', 'LMAT', 'QPWE', 'ZNXA', 'BRTK', … 500 tickers]</p></div>
+<div class="box after in" style="--i:3"><p class="cap">What the model sees · 168 characters</p><p class="mono">['NVDA', 'JHGUN', … <span class="hl">'… 481 more items not shown'</span>]</p></div>
+</div>
+<div class="spacer"></div>
+<div class="nums">
+<div class="num in" style="--i:4"><p class="big">2.5×</p><p class="label">faster on the Pi (107 → 43 min)</p></div>
+<div class="num in" style="--i:5"><p class="big">21 → 0</p><p class="label">of 54 sessions ran out of context</p></div>
+<div class="num in" style="--i:6"><p class="big">+4.7</p><p class="label">points of accuracy (62.0 → 66.7%)</p></div>
+</div>
+<aside>This is our context-management idea (Task 7, harness/context_filter.py).
+
+The issue: in long-context mode BFCL pads tool outputs with filler. One get_stock_info call is about 7,900 tokens, because of long moving-average lists. Two or three of those fill a 16k context.
+
+The rule is simple: a list longer than 20 items keeps its first 20 and says how many were hidden; a string longer than 300 characters is cut and says how many characters were hidden. Short outputs pass through unchanged. Example on the slide: get_watchlist in task 100.
+
+Is it safe? scripts/check_filter_safety.py replays the correct calls of all 39 tasks: the longest real list is 4 items and the longest real string is 86 characters, and 0 correct-answer values are hidden. BFCL adds its filler after the real entries, so we only cut filler. Scoring still uses the full raw output.
+
+Results: task 100 tool output about 8,000 → 480 tokens. On the Pi with Q8_0 weights: 106.5 → 43.1 minutes (2.47×), energy 11.4 → 4.6 kJ per session (lineage L7). On the GPU with F16 weights, 3 seeds: aborted sessions (context overflow) 21/54 → 0/54, accuracy 62.0% → 66.7%, fully passed sessions 9 → 16 of 54.
+
+Why accuracy goes up: sessions no longer crash at 16k, and the model is not distracted by thousands of filler tokens.</aside>
+</section>
