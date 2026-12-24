@@ -3,7 +3,7 @@
 The slide deck for our final presentation, copied from the live deck on 24 Dec 2026.
 
 - View it online: https://claude.ai/artifact/FAZcB31GdZjwqkNEBjQg13
-- PowerPoint: `A1_final_presentation.pptx` in this folder. Each slide is a full-size picture of the live slide, with the speaker notes included, so it looks exactly like the online deck but its text can't be edited. For an editable PowerPoint or a PDF, export from the online deck.
+- PowerPoint: `A1_final_presentation.pptx` in this folder, exported from the online deck (editable, with speaker notes). For a PDF, export from the online deck.
 
 This folder holds the deck's source files: one HTML file per slide in `slides/`, the shared styles in
 `deck.css`, and the slide order in `deck.json`. Each slide's speaker notes are in its `<aside>` block, with
